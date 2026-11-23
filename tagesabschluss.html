@@ -165,6 +165,36 @@ button.danger{color:var(--bad)}
 .env.done .ck i{background:var(--good);border-color:var(--good);color:var(--paper)}
 .env.done .who b,.env.done .tot{text-decoration:line-through;color:var(--muted)}
 .envx{display:flex;flex-direction:column;gap:6px;border-top:1px dashed var(--line);padding-top:10px}
+/* laden-v67: Status, EC-Zeile, Verteilung EC/Bar getrennt, Nachfrage-Blatt */
+.stat{margin:6px 0 0;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:var(--bg);border:1px solid var(--line);color:var(--muted)}
+.stat::before{content:"";width:8px;height:8px;border-radius:99px;background:currentColor}
+.stat.saved{color:var(--good)}.stat.unsaved{color:var(--warn,#B7791F)}.stat.edit{color:var(--accent)}
+.ecline{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border-radius:16px;background:var(--paper);border:1px solid var(--line)}
+.ecline .lbl{display:block}.ecline b{font-size:18px;font-variant-numeric:tabular-nums}.ecline .hint{font-size:13px}
+.env2{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px 12px 12px;display:flex;flex-direction:column;gap:8px}
+.env2 .eh2{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:10px;align-items:center;border:0;background:transparent;padding:0;text-align:left;font-weight:400;width:100%;min-height:40px}
+.env2 .eh2 i{width:26px;height:26px;border-radius:999px;border:1.5px solid var(--muted);display:grid;place-items:center;font:700 14px/1 var(--f-body);font-style:normal;color:transparent}
+.env2 .who{display:flex;flex-direction:column;min-width:0}.env2 .who b{font-weight:600;overflow-wrap:anywhere}.env2 .who small{font-size:13px;color:var(--muted)}
+.env2 .tot{font-weight:700;font-size:19px;font-variant-numeric:tabular-nums}
+#sec-ec .field{flex:none}
+.parts{display:flex;flex-direction:column;gap:6px}
+.part{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:5px;min-width:0}
+.part .ph{display:flex;justify-content:space-between;gap:6px;align-items:baseline;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.part .ph b{font-size:15px;letter-spacing:0;text-transform:none;color:var(--ink);font-variant-numeric:tabular-nums}
+.part.ec .ph{color:var(--accent)}
+.part .ph span small{font-weight:400;text-transform:none;letter-spacing:0;font-size:12px;margin-left:4px}
+.pcs{display:flex;flex-wrap:wrap;gap:6px 14px}
+.envx .pcs.part{flex-direction:row;background:none;border:0;padding:0}
+.part .pl{display:inline-flex;align-items:center;gap:5px;grid-template-columns:none}.part .pl .chip{font-size:13px;padding:3px 0;min-width:44px}.part .pl .n{font-size:14px}
+.part .xt{font-size:12px;color:var(--muted);border-top:1px dashed var(--line);padding-top:5px}
+.part .none{font-size:13px;color:var(--muted)}
+.env2.done{background:var(--paper)}.env2.done .eh2 i{background:var(--good);border-color:var(--good);color:var(--paper)}
+.env2.done .who b,.env2.done .tot{text-decoration:line-through;color:var(--muted)}
+.env2.done .parts{display:none}
+.env2 .dn2{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.sheet{position:fixed;inset:0;z-index:60;background:rgba(20,12,6,.45);display:flex;align-items:flex-end;justify-content:center;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))}
+.sheetbox{background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:18px 16px 16px;width:100%;max-width:440px;display:flex;flex-direction:column;gap:10px;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.sheetbox h2{margin:0}.shB{display:flex;flex-direction:column;gap:8px;margin-top:4px}.shB button{width:100%}
 
 .tabbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:20;display:flex;gap:2px;padding:5px;border-radius:999px;
   background:var(--glass);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);border:1px solid var(--glass-line);box-shadow:0 10px 34px var(--shadow)}
@@ -195,7 +225,7 @@ button.danger{color:var(--bad)}
 
 <section class="page" id="p-abrechnung">
   <div class="top">
-    <div><h1>Abrechnung</h1><p class="sub" id="dateLabel"></p></div>
+    <div><h1>Abrechnung</h1><p class="sub" id="dateLabel"></p><p class="stat" id="stat1"></p></div>
     <div class="row" style="flex:0 0 auto;align-items:flex-end">
       <div class="field" style="flex:0 0 150px"><label for="date">Datum</label><input type="date" id="date"></div>
       <button class="small ghost" id="newDay" style="margin-bottom:4px">Neuer Tag</button>
@@ -211,21 +241,27 @@ button.danger{color:var(--bad)}
     <div><span>Differenz</span><span id="sDiff">–</span></div>
   </div>
 
+  <div class="card" id="sec-ec">
+    <div class="field"><label for="tipCard">1 · EC-Trinkgeld aus der Kasse nehmen</label><div class="eur"><input class="money" id="tipCard" inputmode="decimal" placeholder="0,00"></div></div>
+    <p class="hint">Betrag laut Kartenterminal. Als Erstes bar aus der Kasse nehmen und zur Seite legen, er wird beim Trinkgeld verteilt.</p>
+    <p class="hint" id="ecSplit" hidden></p>
+  </div>
+
   <div class="card" id="sec-kasse">
-    <h2>Bargeld in der Kasse</h2>
+    <h2>2 · Bargeld in der Kasse</h2>
     <p class="hint" style="margin-top:-8px">Zählen, nachdem das EC-Trinkgeld rausgenommen ist.</p>
     <div class="denoms" id="tillGrid"></div>
     <div class="total"><span class="lbl">Gezählt</span><span class="amt" id="tillTotal">0,00 €</span></div>
   </div>
 
   <div class="card" id="sec-system">
-    <h2>Aus dem Kassensystem</h2>
+    <h2>3 · Kassensystem</h2>
     <div class="takebox" id="takeBox">
-      <span class="lbl">1 · Abschöpfung für den Tresor</span>
+      <span class="lbl">Abschöpfung für den Tresor</span>
       <span class="takeamt" id="takeAmt">–</span>
       <span class="takesub" id="takeHint">Erst zählen, dann steht hier der Betrag.</span>
     </div>
-    <div class="field"><label for="cashSales">2 · Soll laut System (Kontrolle)</label><div class="eur"><input class="money" id="cashSales" inputmode="decimal" placeholder="0,00"></div></div>
+    <div class="field"><label for="cashSales">Soll laut System (Kontrolle)</label><div class="eur"><input class="money" id="cashSales" inputmode="decimal" placeholder="0,00"></div></div>
     <p class="hint">Ablesen, nachdem die Abschöpfung im System ausgebucht ist.</p>
     <div class="sockel"><label for="keep" class="lbl">Sockel</label><div class="eur"><input class="money" id="keep" inputmode="decimal" placeholder="150,00"></div></div>
     <p class="hint" style="margin-top:-8px">Bleibt immer drin. Abgeschöpft wird nur in vollen 10 €.</p>
@@ -241,21 +277,18 @@ button.danger{color:var(--bad)}
 </section>
 
 <section class="page" id="p-trinkgeld" hidden>
-  <div class="top"><div><h1>Trinkgeld</h1><p class="sub" id="dateLabel2"></p></div></div>
+  <div class="top"><div><h1>Trinkgeld</h1><p class="sub" id="dateLabel2"></p><p class="stat" id="stat2"></p></div></div>
   <div class="sum">
     <div><span>EC</span><span id="tCard">0,00 €</span></div>
     <div><span>Bar</span><span id="tBar">0,00 €</span></div>
     <div><span>Stunden</span><span id="tHours">0</span></div>
   </div>
 
-  <div class="card" id="sec-ec">
-    <div class="field"><label for="tipCard">1 · EC-Trinkgeld (Kartenterminal)</label><div class="eur"><input class="money" id="tipCard" inputmode="decimal" placeholder="0,00"></div></div>
-    <p class="hint">Wird vor dem Zählen bar aus der Kasse genommen und in der Abrechnung abgezogen.</p>
-  </div>
+  <div class="ecline" id="ecLine"></div>
 
   <div class="card" id="sec-tip">
     <div class="row" style="align-items:center;justify-content:space-between">
-      <h2>2 · Trinkgeldkasse (bar)</h2>
+      <h2>1 · Trinkgeldkasse (bar)</h2>
       <div class="seg" role="group" aria-label="Trinkgeldkasse erfassen"><button id="tmCount" aria-pressed="true">Zählen</button><button id="tmSum" aria-pressed="false">Summe</button></div>
     </div>
     <div id="tipCountBox"><div class="denoms" id="tipGrid"></div></div>
@@ -267,7 +300,7 @@ button.danger{color:var(--bad)}
   </div>
 
   <div class="card" id="sec-team">
-    <h2>Wer hat gearbeitet?</h2>
+    <h2>2 · Wer hat gearbeitet?</h2>
     <p class="hint" style="margin-top:-8px">Stunden als 7,5 oder 7:30. EC und Bar werden getrennt nach denselben Stunden aufgeteilt.</p>
     <div class="tline" aria-hidden="true"><span>Name</span><span>Std.</span><span class="ec">EC €</span><span>Bar €</span><span></span></div>
     <div class="lines" id="staffList"></div>
@@ -279,9 +312,9 @@ button.danger{color:var(--bad)}
 
   <div class="card"><h2>Rückfragen</h2><div class="qs" id="qT"></div></div>
 
-  <h2 style="margin-top:4px">Auszahlung</h2>
-  <button class="ghost" id="envBtn" aria-expanded="false" aria-controls="envBox">Umschläge: wer bekommt was</button>
-  <div class="card" id="envBox" hidden></div>
+  <div class="card" id="envBox"></div>
+
+  <h2 style="margin-top:4px">Zum Eintragen</h2>
   <div class="receipt" id="bonT"></div>
   <div class="actions"><button class="primary" id="copyT">Text kopieren</button><button class="saveBtn">Abschluss speichern</button></div>
   <textarea class="fallback" id="fbT" hidden readonly aria-label="Text zum Kopieren"></textarea>
@@ -297,6 +330,8 @@ button.danger{color:var(--bad)}
   <div class="toast" role="status"></div>
 </section>
 </div>
+
+<div class="sheet" id="sheet" hidden><div class="sheetbox" role="dialog" aria-modal="true" aria-labelledby="shT"><h2 id="shT"></h2><p class="hint" id="shX"></p><div class="shB" id="shB"></div></div></div>
 
 <nav class="tabbar lgx" role="tablist" aria-label="Seiten">
   <button type="button" class="lgx-home" onclick="if(!window.lgxHomeOk||lgxHomeOk())location.href='./'" aria-label="Start: zur Übersicht"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5 5.5 4h13L20 9.5"/><path d="M4 9.5c0 1.4 1.1 2.5 2.7 2.5s2.6-1.1 2.6-2.5c0 1.4 1.2 2.5 2.7 2.5s2.7-1.1 2.7-2.5c0 1.4 1.1 2.5 2.6 2.5S20 10.9 20 9.5"/><path d="M5.5 12v8h13v-8"/><path d="M10 20v-4.5h4V20"/></svg>Start</button>
@@ -341,10 +376,10 @@ let S=store.get("kasse.draft",null);const draftOld=S&&S.diffToTip===undefined;S=
 let hist=(store.get("kasse.history",[])||[]).map(h=>{const st=migrate(h.state),r=calc(st);return{...h,cash:r.cash,diff:r.diff,take:r.take,tip:r.tipTotal,tipCard:r.tipCard,tipBar:r.tipBar,state:st}});
 // Offener Entwurf von vor dem Update: neue Rechnung, außer der Tag ist schon so gespeichert
 if(draftOld&&!hist.some(h=>h.date===S.date))S.diffToTip=false;
-let editingId=null;
+let editingId=store.get("kasse.editId",null);if(editingId&&!hist.some(h=>h.id===editingId&&h.date===S.date))editingId=null;
 // Gibt es Eingaben, die noch nicht im Verlauf gespeichert sind? (Beispielzahlen und leere Tage zählen nicht)
 function dirty(){if(S.example)return false;const cur=JSON.stringify({...S,example:false,paid:undefined});
-  if(cur===JSON.stringify({...blank(),keep:S.keep,date:S.date,tipMode:S.tipMode}))return false;
+  if(cur===JSON.stringify({...blank(),keep:S.keep,date:S.date,tipMode:S.tipMode,paid:undefined}))return false;
   const h=hist.find(x=>x.date===S.date);return !h||JSON.stringify({...h.state,example:false,paid:undefined})!==cur}
 
 function calc(st){
@@ -375,6 +410,7 @@ function calc(st){
 }
 
 function qAbr(r,st){const q=[],add=(s,t,g)=>q.push({s,t,g});
+  if(!String(st.tipCard).trim())add("warn","Gab es heute EC-Trinkgeld? Erst rausnehmen und eintragen, 0 falls keins.","tipCard");else if(isNaN(r.tipCardIn))add("bad","Das EC-Trinkgeld ist keine gültige Zahl.","tipCard");
   if(r.till===0)add("warn","Noch nichts gezählt. Wie viele Scheine und Münzen liegen in der Kasse?","sec-kasse");
   if(!String(st.cashSales).trim())add("warn",r.take!=null?`Abschöpfung von ${fmt(r.take)} im System ausbuchen. Was zeigt es danach als Soll in der Kasse?`:"Was zeigt das System als Soll in der Kasse?","cashSales");else if(isNaN(r.cash))add("bad","Das Soll ist keine gültige Zahl.","cashSales");
   if(String(st.keep).trim()&&isNaN(r.baseIn))add("bad","Der Sockel ist keine gültige Zahl.","keep");
@@ -399,6 +435,7 @@ function qTip(r,st){const q=[],add=(s,t,g)=>q.push({s,t,g});
 
 function bonA(r,st){const L=[],row=(a,b,c)=>L.push({a,b,c}),hr=()=>L.push({hr:1});
   L.push({t:"ABRECHNUNG"},{t:shortDate(st.date)});hr();
+  row("EC-Trinkgeld raus",fmt(r.tipCard));
   row("Gezählt (ohne EC-TG)",fmt(r.till));
   row("Abschöpfen (Tresor)",r.take!=null?fmt(r.take):"?","big");
   row("Rest in der Kasse",r.rest!=null?fmt(r.rest):"?");hr();
@@ -482,7 +519,11 @@ function update(){
   LA=bonA(r,S);LT=bonT(r,S);$("bonA").innerHTML=bonHTML(LA);$("bonT").innerHTML=bonHTML(LT);
   $("dateLabel").textContent=longDate(S.date);$("dateLabel2").textContent=longDate(S.date);
   $("exBanner").hidden=!S.example;
-  const ed=editingId&&hist.find(h=>h.id===editingId);$("editing").hidden=!ed;if(ed)$("editing").textContent=`Du bearbeitest den gespeicherten Abschluss vom ${shortDate(ed.date)}. „Neuer Tag“ leert die Felder wieder.`;
+  const ed=editingId&&hist.find(h=>h.id===editingId&&h.date!==today());$("editing").hidden=!ed;if(ed)$("editing").textContent=`Du bearbeitest den gespeicherten Abschluss vom ${shortDate(ed.date)}. Änderungen werden automatisch gespeichert, „Neuer Tag“ beendet die Bearbeitung.`;
+  const saved=hist.some(h=>h.date===S.date);document.querySelectorAll(".saveBtn").forEach(b=>b.textContent=saved&&!S.example?"Abschluss aktualisieren":"Abschluss speichern");
+  store.set("kasse.editId",editingId);status();
+  const hasEC=String(S.tipCard).trim()!=="";
+  $("ecLine").innerHTML=`<div><span class="lbl">EC-Trinkgeld</span><span class="hint">${hasEC?"steht in der Abrechnung, Schritt 1":"noch nicht eingetragen"}</span></div><div style="display:flex;align-items:center;gap:12px"><b>${hasEC&&ok(r.tipCardIn)?fmt(r.tipCard):"–"}</b><a href="#" data-go="tipCard">${hasEC?"Ändern":"Eintragen"}</a></div>`;
   renderEnv(r);
   store.set("kasse.draft",S);
 }
@@ -502,37 +543,70 @@ const pick=(c,pool)=>{const o={};let rem=c;for(const d of ENV){const n=Math.min(
 const list=o=>Object.entries(o).filter(([,n])=>n>0).map(([d,n])=>[+d,n]).sort((a,b)=>b[0]-a[0]);
 const plHTML=o=>list(o).map(([d,n])=>`<div class="pl"><span class="chip${d<500?" coin":""}">${dl(d)}</span><span class="n">× ${n}</span><span class="a">${fmt(d*n)}</span></div>`).join("");
 const envKey=(s,i)=>s.name?s.name.toLowerCase():"#"+i;
-let envOpen=false,envSel=null;
-function envPlan(r){const ppl=r.staff.map((s,i)=>({...s,k:envKey(s,i),i,c:(s.shareCard||0)+(s.shareBar||0)})).filter(s=>s.min>0);
-  const counted=S.tipMode==="count",pool={},till={},add=(a,o)=>Object.entries(o).forEach(([d,n])=>a[d]=(a[d]||0)+n);
-  if(counted)Object.entries(S.tip).forEach(([d,n])=>{if(n>0)pool[d]=n});
-  [...ppl].sort((a,b)=>b.c-a.c).forEach(s=>{if(!counted){s.p=greedy(s.c);return}const x=pick(s.c,pool),t=greedy(x.rem);
-    Object.entries(x.o).forEach(([d,n])=>pool[d]-=n);s.p={};add(s.p,x.o);add(s.p,t);add(till,t)});
+// laden-v67: Bar-Anteil genau aus den gezählten Scheinen/Münzen der Trinkgeldkasse, EC-Anteil getrennt aus dem EC-Geld (am Anfang aus der Kasse genommen).
+// Geht der Bar-Anteil mit dem Gezählten nicht genau auf, wird der Rest mit der Kasse getauscht (gleicher Betrag rein wie raus).
+let envMemo={};
+function envPlan(r){const ppl=r.staff.map((s,i)=>({...s,k:envKey(s,i),i,bar:Math.max(0,s.shareBar||0),card:Math.max(0,s.shareCard||0)})).filter(s=>s.min>0);
+  const counted=S.tipMode==="count",pool={},till={},ecAll={},add=(a,o)=>Object.entries(o).forEach(([d,n])=>a[d]=(a[d]||0)+n);
   const sum=o=>Object.entries(o).reduce((a,[d,n])=>a+d*n,0);
-  return{ppl,counted,till,tillSum:sum(till),left:pool,leftSum:sum(pool)}}
-function renderEnv(r){const btn=$("envBtn"),box=$("envBox");btn.setAttribute("aria-expanded",envOpen);btn.textContent=envOpen?"Umschläge ausblenden":"Umschläge: wer bekommt was";box.hidden=!envOpen;if(!envOpen)return;
-  if(!Array.isArray(S.paid))S.paid=[];const P=envPlan(r),ppl=P.ppl;
-  if(!ppl.length||r.tipTotal<=0){box.innerHTML=`<h2>Umschläge</h2><p class="hint">${ppl.length?"Noch kein Trinkgeld eingetragen.":"Erst oben eintragen, wer wie lange gearbeitet hat."}</p>`;return}
+  ppl.forEach(s=>{s.ec=greedy(s.card);add(ecAll,s.ec)});
+  if(!counted)ppl.forEach(s=>{s.b=greedy(s.bar);s.xs=0});
+  else{const pool0={};Object.entries(S.tip).forEach(([d,n])=>{if(n>0)pool0[d]=n});
+    // Reihenfolge durchprobieren (bis 4 Personen alle, sonst nach Größe): die mit dem wenigsten Tausch gewinnt
+    const perms=a=>a.length<2?[a]:a.flatMap((x,i)=>perms([...a.slice(0,i),...a.slice(i+1)]).map(r=>[x,...r]));
+    const base=[...ppl].sort((a,b)=>b.bar-a.bar||a.i-b.i),orders=ppl.length<=4?[base,...perms(base)]:[base];const mk=JSON.stringify([pool0,base.map(s=>[s.k,s.bar])]);let best=envMemo.k===mk?envMemo.v:null;
+    if(!best)for(const ord of orders){const pl={...pool0},res=new Map();let xs=0;
+      for(const s of ord){const x=pick(s.bar,pl);Object.entries(x.o).forEach(([d,n])=>pl[d]-=n);res.set(s.k,x);xs+=x.rem}
+      if(!best||xs<best.xs)best={xs,res,pl};if(!xs)break}
+    envMemo={k:mk,v:best};best={...best,pl:{...best.pl}};
+    ppl.forEach(s=>{const x=best.res.get(s.k),t=greedy(x.rem);s.b={};add(s.b,x.o);add(s.b,t);s.xs=x.rem;add(till,t)});
+    Object.assign(pool,best.pl)}
+  return{ppl,counted,till,tillSum:sum(till),left:pool,leftSum:sum(pool),ecAll}}
+const plHTML2=o=>list(o).map(([d,n])=>`<div class="pl"><span class="chip${d<500?" coin":""}">${dl(d)}</span><span class="n">× ${n}</span></div>`).join("");
+const plTxt=o=>list(o).map(([d,n])=>n+" × "+dl(d)).join(" · ");
+function renderEnv(r){const box=$("envBox");if(!Array.isArray(S.paid))S.paid=[];const P=envPlan(r),ppl=P.ppl;
+  const sp=$("ecSplit"),ecT=r.tipCard>0&&ppl.length?plTxt(P.ecAll):"";sp.hidden=!ecT;if(ecT)sp.innerHTML="Passend für die Umschläge: <b>"+esc(ecT)+"</b>";
+  if(!ppl.length||r.tipTotal<=0){box.innerHTML=`<h2>3 · Verteilen</h2><p class="hint">${ppl.length?"Noch kein Trinkgeld eingetragen.":"Erst oben eintragen, wer wie lange gearbeitet hat."}</p>`;return}
   const done=ppl.filter(s=>S.paid.includes(s.k)).length;
-  const rows=ppl.map(s=>{const on=S.paid.includes(s.k),op=envSel===s.k,nm=esc(s.name||"Person "+(s.i+1));
-    return `<div class="env${on?" done":""}${op?" open":""}"><div class="eh"><button class="ck" data-env="${esc(s.k)}" aria-pressed="${on}" aria-label="${nm} eingepackt"><i aria-hidden="true">✓</i></button>
-      <button class="eo" data-eo="${esc(s.k)}" aria-expanded="${op}"><span class="who"><b>${nm}</b><small>EC ${fmt(s.shareCard||0)} · Bar ${fmt(s.shareBar||0)}</small></span><span class="tot">${fmt(s.c)}</span><span class="chev" aria-hidden="true">›</span></button></div>
-      ${op?`<div class="ed">${plHTML(s.p)}
-      <button class="${on?"ghost":"primary"} small" data-env="${esc(s.k)}" data-next="1">${on?"Doch nicht eingepackt":"Eingepackt"}</button></div>`:""}</div>`}).join("");
-  const tl=list(P.till);
-  box.innerHTML=`<div class="envhead"><h2>Umschläge</h2><span>${done===ppl.length?"Alle eingepackt":done+" von "+ppl.length+" eingepackt"}</span></div>
-    <p class="hint" style="margin-top:-8px">${P.counted?"Aufgeteilt aus der gezählten Trinkgeldkasse, EC und Bar zusammen.":"Die Trinkgeldkasse ist nur als Summe erfasst, daher in üblichen Scheinen und Münzen. Für die Aufteilung aus dem Gezählten oben „Zählen“ wählen."} Person antippen zum Aufklappen, Kreis antippen zum Abhaken.</p>
+  const part=(cls,t,src,amt,o,extra)=>`<div class="part ${cls}"><div class="ph"><span>${t}<small>${src}</small></span><b>${fmt(amt)}</b></div>${amt>0?`<div class="pcs">${plHTML2(o)}</div>`:`<div class="none">nichts</div>`}${extra||""}</div>`;
+  const rows=ppl.map(s=>{const on=S.paid.includes(s.k),nm=esc(s.name||"Person "+(s.i+1));
+    return `<div class="env2${on?" done":""}"><button class="eh2" data-env="${esc(s.k)}" aria-pressed="${on}" aria-label="${nm} eingepackt"><i aria-hidden="true">✓</i><span class="who"><b>${nm}</b><small>${hTxt(s.min)}${on?" · eingepackt":""}</small></span><span class="tot">${fmt(s.bar+s.card)}</span></button>
+      ${on?`<div class="dn2">Bar ${fmt(s.bar)} · EC ${fmt(s.card)}</div>`:`<div class="parts">${part("bar","Bar",P.counted?"aus Trinkgeldkasse":"Trinkgeldkasse (Summe)",s.bar,s.b,s.xs?`<div class="xt">davon ${fmt(s.xs)} per Tausch mit der Kasse, siehe unten</div>`:"")}${part("ec","EC","vom EC-Geld",s.card,s.ec)}</div>`}</div>`}).join("");
+  box.innerHTML=`<div class="envhead"><h2>3 · Verteilen</h2><span>${done===ppl.length?"Alle eingepackt":done+" von "+ppl.length+" eingepackt"}</span></div>
+    <p class="hint" style="margin-top:-8px">Bar und EC getrennt je Person. Bar kommt genau aus den gezählten Scheinen und Münzen der Trinkgeldkasse${P.counted?"":" (hier nur als Summe erfasst, daher übliche Stückelung; für genaue Aufteilung oben „Zählen“ wählen)"}, EC aus dem Geld, das am Anfang aus der Kasse genommen wurde. Person antippen, wenn der Umschlag fertig ist.</p>
     <div class="envs">${rows}</div>
-    ${tl.length?`<div class="envx"><div class="lbl">Aus der Kasse dazunehmen · ${fmt(P.tillSum)}</div>${plHTML(P.till)}
-      ${P.leftSum?`<p class="hint">Darin ${fmt(P.leftSum)} zum Tauschen: Dafür kommen diese Münzen aus der Trinkgeldkasse in die Kasse:</p>${plHTML(P.left)}`:""}</div>`:""}
-    ${done?`<button class="ghost small" id="envReset" style="align-self:flex-start">Häkchen zurücksetzen</button>`:""}`}
-$("envBtn").onclick=()=>{envOpen=!envOpen;renderEnv(calc(S));if(envOpen)$("envBox").scrollIntoView({block:"nearest",behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"})};
-$("envBox").addEventListener("click",e=>{if(e.target.closest("#envReset")){S.paid=[];update();return}
-  const o=e.target.closest("[data-eo]");if(o){envSel=envSel===o.dataset.eo?null:o.dataset.eo;renderEnv(calc(S));return}
-  const b=e.target.closest("[data-env]");if(!b)return;const k=b.dataset.env,was=S.paid.includes(k);S.paid=was?S.paid.filter(x=>x!==k):[...S.paid,k];
-  // Nach „Eingepackt“ im aufgeklappten Feld gleich die nächste Person öffnen
-  if(b.dataset.next&&!was){const r=calc(S),nx=r.staff.map((s,i)=>({...s,k:envKey(s,i)})).find(s=>s.min>0&&!S.paid.includes(s.k));envSel=nx?nx.k:null}
-  update()});
+    ${P.tillSum?`<div class="envx"><div class="lbl">Tausch mit der Kasse · ${fmt(P.tillSum)}</div><p class="hint">Die gezählten Münzen gehen nicht ganz genau auf. Aus der Kasse nehmen:</p><div class="pcs part">${plHTML2(P.till)}</div>
+      ${P.leftSum?`<p class="hint">Dafür aus der Trinkgeldkasse in die Kasse legen (${fmt(P.leftSum)}):</p><div class="pcs part">${plHTML2(P.left)}</div>`:""}</div>`:""}
+    ${r.tipCard>0?`<div class="envx"><div class="lbl">EC zusammen · ${fmt(r.tipCard)}</div><p class="hint">Am besten so aus der Kasse nehmen: ${esc(plTxt(P.ecAll))}</p></div>`:""}
+    ${done?`<button class="ghost small" id="envReset" style="align-self:flex-start">Alle Häkchen entfernen</button>`:""}`}
+$("envBox").addEventListener("click",e=>{if(e.target.closest("#envReset")){S.paid=[];update();toast("Häkchen entfernt. Beträge und Eingaben bleiben.");return}
+  const b=e.target.closest("[data-env]");if(!b)return;const k=b.dataset.env,was=S.paid.includes(k);S.paid=was?S.paid.filter(x=>x!==k):[...S.paid,k];update()});
+
+// Nachfrage-Blatt (statt zweimal tippen)
+function ask(t,x,btns){$("shT").textContent=t;$("shX").innerHTML=x;const B=$("shB");B.innerHTML="";
+  btns.concat([{t:"Abbrechen",c:"ghost"}]).forEach(b=>{const e=document.createElement("button");e.className=b.c||"";e.textContent=b.t;e.onclick=()=>{closeSheet();if(b.fn)b.fn()};B.appendChild(e)});
+  $("sheet").hidden=false;B.firstChild.focus()}
+function closeSheet(){$("sheet").hidden=true}
+$("sheet").addEventListener("click",e=>{if(e.target.id==="sheet")closeSheet()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("sheet").hidden)closeSheet()});
+// laden-v67: Automatisch speichern. Jede Eingabe landet nach kurzer Pause im Verlauf (auch beim Schließen der App).
+// Nie automatisch überschreiben: gibt es für das Datum schon einen anderen Abschluss, bleibt es beim Hinweis (dann „Abschluss speichern“ = ersetzen).
+const isBlank=()=>JSON.stringify({...S,example:false,paid:undefined})===JSON.stringify({...blank(),keep:S.keep,date:S.date,tipMode:S.tipMode,paid:undefined});
+function canAuto(){if(S.example||isBlank()||!S.date)return false;const ex=hist.find(h=>h.date===S.date);return !ex||ex.id===editingId}
+let autoT=0,openedEdit=false; // openedEdit: Abschluss über Verlauf › Bearbeiten geöffnet (dann kein automatischer neuer Tag)
+function autoSave(){clearTimeout(autoT);autoT=0;if(canAuto()&&dirty())doSave(true,null,true);else status()}
+function schedAuto(){clearTimeout(autoT);autoT=setTimeout(autoSave,1500);status()}
+["p-abrechnung","p-trinkgeld"].forEach(id=>{$(id).addEventListener("input",schedAuto);$(id).addEventListener("click",e=>{if(e.target.closest("button,[data-env]")&&!e.target.closest(".saveBtn,#newDay,#copyA,#copyT,#exClear,#dayToday"))schedAuto()})});
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&autoT)autoSave()});addEventListener("pagehide",()=>{if(autoT)autoSave()});
+function status(){let c="",t;const ed=editingId&&hist.find(h=>h.id===editingId),sv=hist.some(h=>h.date===S.date);
+  if(S.example)t="Beispielzahlen";
+  else if(isBlank())t=sv?"Leer · für dieses Datum ist schon ein Abschluss gespeichert":"Neuer Tag, noch nichts eingetragen";
+  else if(!dirty())t="Automatisch gespeichert",c="saved";
+  else if(!canAuto())t="Nicht automatisch gespeichert: für dieses Datum gibt es schon einen Abschluss",c="unsaved";
+  else if(autoT)t="Wird gleich gespeichert …",c="";
+  else if(ed)t="Bearbeitung noch nicht gespeichert",c="edit";
+  else t=sv?"Geändert, noch nicht gespeichert":"Noch nicht gespeichert",c="unsaved";
+  ["stat1","stat2"].forEach(id=>{$(id).className="stat "+c;$(id).textContent=t})}
 
 function show(p,keepScroll){if(!PAGES.includes(p))p="abrechnung";
   PAGES.forEach(x=>$("p-"+x).hidden=x!==p);
@@ -549,20 +623,24 @@ function copy(L,fb){const txt=bonText(L),f=$(fb);const fall=()=>{f.hidden=false;
   try{navigator.clipboard.writeText(txt).then(()=>{f.hidden=true;toast("Kopiert.")},fall)}catch(e){fall()}}
 $("copyA").onclick=()=>copy(LA,"fbA");$("copyT").onclick=()=>copy(LT,"fbT");
 
-document.querySelectorAll(".saveBtn").forEach(b=>b.onclick=()=>{
+function doSave(force,after,quiet){
   if(S.example){toast("Das sind Beispielzahlen. Erst oben „Leeren und loslegen“ tippen.");return}
   // Schutz: nicht aus Versehen einen gespeicherten früheren Tag überschreiben (z. B. Datum vom letzten Mal stehen geblieben)
-  const ex=hist.find(h=>h.date===S.date);if(ex&&ex.id!==editingId&&S.date!==today()&&armSave!==S.date){armSave=S.date;clearTimeout(armSave_t);armSave_t=setTimeout(()=>armSave=null,5000);toast("Für "+shortDate(S.date)+" ist schon ein Abschluss gespeichert. Datum prüfen! Nochmal tippen ersetzt ihn.");return}armSave=null;
+  const ex=hist.find(h=>h.date===S.date);if(!force&&ex&&ex.id!==editingId&&S.date!==today()){ask("Gespeicherten Abschluss ersetzen?",`Für <b>${esc(shortDate(S.date))}</b> ist schon ein Abschluss gespeichert. Datum prüfen! „Ersetzen“ überschreibt nur diesen einen Tag.`,[{t:"Ersetzen",c:"primary",fn:()=>doSave(true,after)}]);return}
   const moved=editingId&&hist.find(h=>h.id===editingId&&h.date!==S.date);if(moved)hist=hist.filter(h=>h!==moved);
   const r=calc(S),snap=JSON.parse(JSON.stringify(S));snap.example=false;
   const entry={id:Date.now(),date:S.date,cash:r.cash,diff:r.diff,take:r.take,tip:r.tipTotal,tipCard:r.tipCard,tipBar:r.tipBar,state:snap};
   const i=hist.findIndex(h=>h.date===S.date);if(i>=0){entry.id=hist[i].id;hist[i]=entry}else hist.unshift(entry);
   hist.sort((a,b)=>b.date.localeCompare(a.date));store.set("kasse.history",hist);editingId=entry.id;renderQuick();update();
-  toast(moved?"Abschluss auf "+shortDate(S.date)+" verschoben.":i>=0?"Abschluss für diesen Tag aktualisiert.":"Abschluss gespeichert.")});
+  if(!quiet)toast(moved?"Abschluss auf "+shortDate(S.date)+" verschoben.":i>=0?"Abschluss für diesen Tag aktualisiert.":"Abschluss gespeichert.");if(after)after(true)}
+document.querySelectorAll(".saveBtn").forEach(b=>b.onclick=()=>doSave(false));
 
-let armNew=false,armSave=null,armSave_t=0;
-$("newDay").onclick=()=>{const b=$("newDay");if(!armNew){armNew=true;const d=dirty();b.textContent=d?"Nicht gespeichert! Leeren?":"Wirklich leeren?";if(d)toast("Dieser Tag ist noch nicht gespeichert. Nochmal tippen leert ihn trotzdem.");setTimeout(()=>{armNew=false;b.textContent="Neuer Tag"},d?4500:3000);return}
-  armNew=false;b.textContent="Neuer Tag";const base=S.keep;S=blank();if(base)S.keep=base;editingId=null;fillForm();update();window.scrollTo(0,0);toast("Neuer Tag, alle Felder leer.")};
+// Neuer Tag: leert nur die Felder. Gespeicherte Abschlüsse im Verlauf bleiben immer.
+function clearDay(sv){const base=S.keep;S=blank();if(base)S.keep=base;editingId=null;openedEdit=false;$("dayBanner").hidden=true;fillForm();update();window.scrollTo(0,0);toast(sv?"Gespeichert. Neuer Tag, alle Felder leer.":"Neuer Tag, alle Felder leer.")}
+$("newDay").onclick=()=>{const d=dirty(),ed=editingId&&hist.find(h=>h.id===editingId),keep=" Gespeicherte Abschlüsse im Verlauf bleiben, der Sockel auch.";
+  if(d)ask(ed?"Bearbeitung beenden?":"Neuen Tag beginnen?",(ed?`Deine Änderungen am Abschluss vom <b>${esc(shortDate(ed.date))}</b> sind noch nicht gespeichert.`:`Die Eingaben für <b>${esc(shortDate(S.date))}</b> sind noch nicht gespeichert.`)+keep,
+    [{t:ed?"Änderungen speichern, dann neuer Tag":"Speichern, dann neuer Tag",c:"primary",fn:()=>doSave(false,clearDay)},{t:ed?"Änderungen verwerfen":"Ohne Speichern leeren",c:"danger",fn:()=>clearDay(false)}]);
+  else ask(ed?"Bearbeitung beenden?":"Neuen Tag beginnen?","Alle Felder werden geleert."+keep,[{t:"Neuer Tag",c:"primary",fn:()=>clearDay(false)}])};
 $("exClear").onclick=()=>{S=blank();editingId=null;fillForm();update()};
 
 const cutoff=()=>{const d=new Date();d.setMonth(d.getMonth()-6);return iso(d)};
@@ -589,30 +667,34 @@ function renderHist(){
   renderMonth();
   const old=hist.filter(h=>h.date<cutoff());
   $("oldAsk").innerHTML=old.length&&!oldAsked?`<div class="q"><b>?</b><span>${old.length===1?"Ein Abschluss ist":old.length+" Abschlüsse sind"} älter als sechs Monate. Löschen?
-    <span class="actions" style="margin-top:8px"><button class="small primary" data-old="del">Löschen</button><button class="small ghost" data-old="keep">Behalten</button></span></span></div>`:"";
+    <span class="actions" style="margin-top:8px"><button class="small primary" data-old="del">Ältere löschen</button><button class="small ghost" data-old="keep">Behalten</button></span></span></div>`:"";
   if(!hist.length){$("hist").innerHTML=`<div class="card"><p class="hint">Noch nichts gespeichert. Nach der Abrechnung „Abschluss speichern“ tippen, dann taucht der Tag hier auf.</p></div>`;return}
   $("hist").innerHTML=hist.map(h=>{const dc=h.diff==null?"":h.diff===0?"st-ok":Math.abs(h.diff)>=500?"st-bad":"st-warn";const open=openId===h.id;
     let body="";if(open){const r=calc(h.state);body=`<div class="body"><div class="receipt">${bonHTML(bonA(r,h.state))}</div><div class="receipt">${bonHTML(bonT(r,h.state))}</div>
-      <div class="actions"><button class="small primary" data-edit="${h.id}">Bearbeiten</button><button class="small ghost danger" data-del="${h.id}">${delArm===h.id?"Wirklich löschen?":"Löschen"}</button></div></div>`}
+      <div class="actions"><button class="small primary" data-edit="${h.id}">Bearbeiten</button><button class="small ghost danger" data-del="${h.id}">Abschluss löschen</button></div></div>`}
     return `<div class="hi${open?" open":""}"><button class="head" data-open="${h.id}" aria-expanded="${open}"><span class="d">${shortDate(h.date)}</span><span class="chev">›</span>
       <span class="m">Abschöpfung ${h.take!=null?fmt(h.take):"–"} · Diff <span class="${dc}">${h.diff==null?"–":h.diff===0?"0,00 €":fmtS(h.diff)}</span> · TG EC ${fmt(h.tipCard??0)} / Bar ${fmt(h.tipBar??0)}</span></button>${body}</div>`}).join("")}
 $("p-verlauf").addEventListener("click",e=>{
   const o=e.target.closest("[data-old]"),op=e.target.closest("[data-open]"),ed=e.target.closest("[data-edit]"),d=e.target.closest("[data-del]");
   if(o){if(o.dataset.old==="del"){const c=cutoff();hist=hist.filter(h=>h.date>=c);store.set("kasse.history",hist);toast("Alte Abschlüsse gelöscht.")}oldAsked=true;renderHist();return}
   if(op){const id=+op.dataset.open;openId=openId===id?null:id;delArm=null;renderHist();return}
-  if(ed){const id=+ed.dataset.edit;if(dirty()&&editArm!==id){editArm=id;ed.textContent="Aktueller Tag nicht gespeichert. Trotzdem?";toast("Der Tag, den du gerade zählst, ist noch nicht gespeichert und würde ersetzt.");setTimeout(()=>{if(editArm===id){editArm=null;renderHist()}},4500);return}
-    editArm=null;const h=hist.find(x=>x.id==ed.dataset.edit);if(h){S=migrate(JSON.parse(JSON.stringify(h.state)));editingId=h.id;fillForm();update();show("abrechnung")}return}
-  if(d){const id=+d.dataset.del;if(delArm===id){hist=hist.filter(x=>x.id!==id);store.set("kasse.history",hist);delArm=null;openId=null;if(editingId===id)editingId=null;toast("Gelöscht.")}
-    else{delArm=id;setTimeout(()=>{if(delArm===id){delArm=null;renderHist()}},3000)}renderHist()}});
+  if(ed){const id=+ed.dataset.edit,h=hist.find(x=>x.id===id);if(!h)return;
+    const open=()=>{const h2=hist.find(x=>x.id===id);if(!h2)return;S=migrate(JSON.parse(JSON.stringify(h2.state)));editingId=h2.id;openedEdit=true;fillForm();update();show("abrechnung")};
+    if(dirty()&&editingId!==id)ask("Abschluss bearbeiten?",`Die Eingaben für <b>${esc(shortDate(S.date))}</b> in der Abrechnung sind noch nicht gespeichert und würden ersetzt.`,[{t:"Erst speichern, dann öffnen",c:"primary",fn:()=>doSave(false,open)},{t:"Ohne Speichern öffnen",c:"danger",fn:open}]);
+    else open();return}
+  if(d){const id=+d.dataset.del,h=hist.find(x=>x.id===id);if(!h)return;
+    ask("Abschluss löschen?",`Nur der gespeicherte Abschluss vom <b>${esc(shortDate(h.date))}</b> wird gelöscht. Andere Tage und die Felder in der Abrechnung bleiben.`,[{t:"Abschluss löschen",c:"danger",fn:()=>{hist=hist.filter(x=>x.id!==id);store.set("kasse.history",hist);openId=null;if(editingId===id)editingId=null;update();renderHist();toast("Abschluss gelöscht.")}}])}});
 
 fillForm();update();
 // Datum vom letzten Mal stehen geblieben? Gespeicherter oder leerer Tag -> automatisch neuer Tag mit heutigem Datum; ungespeicherte Eingaben -> Hinweis.
-function checkDay(){const t=today();if(S.example||editingId||S.date===t){$("dayBanner").hidden=true;return}
-  if(!dirty()){const base=S.keep;S=blank();if(base)S.keep=base;fillForm();update();$("dayBanner").hidden=true;toast("Neuer Tag: "+longDate(t)+".");return}
+function checkDay(){const t=today();if(S.example||S.date===t){$("dayBanner").hidden=true;return}
+  if(dirty()&&canAuto())autoSave();
+  if(openedEdit){$("dayBanner").hidden=true;return}
+  if(!dirty()){const base=S.keep;S=blank();if(base)S.keep=base;editingId=null;fillForm();update();$("dayBanner").hidden=true;toast("Neuer Tag: "+longDate(t)+".");return}
   $("dayTxt").innerHTML="Diese Eingaben sind vom <b>"+esc(shortDate(S.date))+"</b> und noch nicht gespeichert.";$("dayBanner").hidden=false}
 $("dayToday").onclick=()=>{S.date=today();fillForm();update();checkDay();toast("Datum auf heute gesetzt.")};
 $("date").addEventListener("input",()=>{$("dayBanner").hidden=true});
-$("newDay").addEventListener("click",()=>{if(!armNew)$("dayBanner").hidden=true});
+
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkDay()});
 checkDay();
 const h0=(location.hash||"").slice(1);show(PAGES.includes(h0)?h0:store.get("kasse.page","abrechnung"),true);
