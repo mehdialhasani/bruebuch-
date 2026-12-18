@@ -709,7 +709,6 @@ window.CROP = (() => {
 
 <div class="wrap" id="pgW">
   <div><h1>Abpacken</h1><p class="sub" id="wSub"></p></div>
-  <div id="ckW" hidden></div>
   <div class="card" id="missC"></div>
   <div class="card roast" id="roastC" hidden></div>
   <div class="card" id="cmpC" hidden></div>
@@ -1241,7 +1240,7 @@ function renderW(){
   const wk=R.reduce((x,r)=>x+r.w,0),ms=R.filter(r=>r.needKg>0&&!isDone(r)),bags=ms.reduce((x,r)=>x+(r.g?r.m1+r.m2:0),0),mkg=ms.reduce((x,r)=>x+r.missKg,0),ready=ms.filter(r=>r.w>0);
   $("missC").innerHTML=`<div class="hrow"><h2>Fehlt diese Woche noch</h2>${ms.length?`<span class="hint">${ms.length} ${ms.length===1?"Sorte":"Sorten"}${bags?" · "+bags+" Tüten":""}</span>`:""}</div>
    ${R.length?ms.length?`<div class="fl">${ms.slice().sort((a,b)=>b.missKg-a.missKg).map(r=>`<div class="r"><b>${esc(r.n)}</b><span>${r.g?[r.m2?r.m2+" × 250 g":"",r.m1?r.m1+" × 1 kg":""].filter(Boolean).join(" · "):f1(r.missKg)+" kg"}</span></div>`).join("")}</div>`:`<p class="ok-line">Alles für diese Woche abgepackt.</p>`:`<p class="hint">Sobald ein Wochenbericht geladen ist, steht hier, was fehlt.</p>`}`;
-  renderRoast();renderCmp();renderCh();renderSorts(R);renderCA();kurz();ckBanner("ckW");
+  renderRoast();renderCmp();renderCh();renderSorts(R);renderCA();kurz();/* laden-v68: Wochen-Check-Karte im Abpacken entfernt, steht auf der Startseite */
 }
 function renderRoast(){
   const c=$("roastC"),e=WD.e;

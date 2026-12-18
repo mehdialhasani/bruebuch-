@@ -484,24 +484,12 @@ section[hidden]{display:none!important}
 .crop .msg{margin:6px 0 4px;font-size:13px;color:var(--d3);font-weight:600}
 .crop details summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:14px;padding:6px 0;list-style:none}
 .crop details summary::-webkit-details-marker{display:none}
-.cs .pi .eg{color:var(--fg);font-weight:600}
 .rcrop{font-size:13px;color:var(--muted);margin:2px 0 6px}
 .rcrop b{color:var(--fg)}
-.cs .pi .rb{display:block;margin-top:2px}
-.cs .pi .rb.lo{color:var(--warn);font-weight:600}
-.rk4 .lr{min-height:0;padding:9px 0;align-items:flex-start}
-.rk4 .lr b{font-weight:600;min-width:0}
-.rk4 .lr b small{display:block;font-weight:400;color:var(--muted);font-size:12.5px;white-space:normal}
-.rk4 .lr span{text-align:right;color:var(--fg);font-weight:600}
-.rk4 .lr span small{display:block;font-weight:400;color:var(--muted);font-size:12.5px}
-.rk4 .tot{display:flex;justify-content:space-between;padding:10px 0 2px;font-weight:700}
 /* laden-v41: Zusammenspiel mit Lager und Zahlen */
 .note.sync .go{display:flex;gap:8px;margin-top:10px}
 .note.sync .go a{flex:1;display:flex;align-items:center;justify-content:center;min-height:46px;border-radius:11px;background:var(--accent);color:var(--accent-ink);font-weight:600;text-decoration:none;font-size:15px}
 .note.sync .done{display:block;margin-top:6px;color:var(--d3);font-weight:600}
-.cs .pi{font-size:13px;color:var(--muted);margin-top:4px;line-height:1.4}
-.cs .pi b{color:var(--fg);font-weight:600}
-.cs .pi .lo{color:var(--warn);font-weight:600}
 .sg{display:flex;width:100%;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;padding:8px 10px;border-radius:10px;font-size:14px;font-weight:500;color:var(--d2);background:color-mix(in srgb,var(--d2) 13%,var(--card));text-align:left}
 .sg u{text-decoration:none;font-weight:700;white-space:nowrap}
 .sgall{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:12px 0 0;padding:6px 6px 6px 12px;border-radius:12px;background:color-mix(in srgb,var(--d2) 13%,var(--card));color:var(--fg);font-size:14px}
@@ -601,15 +589,14 @@ section[hidden]{display:none!important}
     <p class="note sync" id="syncBox"></p>
     <div class="rep cnew" id="cropNew" hidden></div>
     <div class="rep" id="repBox" hidden></div>
+    <div class="lbl">Einstellung</div>
+    <div class="card"><div class="loss"><label for="wkIn">Woche</label><input class="wk" id="wkIn" autocomplete="off" enterkeyhint="done" placeholder="KW 42"></div>
+      <div class="loss days"><span>Rösttage</span><span class="dsel" id="dSel"></span></div></div>
     <div class="lbl">Verkauf letzte Woche</div>
     <p class="cap">Je Sorte die verkaufte Menge in kg (Gesamt KG). Chargengröße und Röstverlust kommen aus dem Sortiment der Abpackhilfe.</p>
     <div class="card" id="zBody"></div>
     <div class="zfoot"><span>Gesamt</span><span id="zTot"></span></div>
     <div class="row2"><button class="link" id="addRow">+ Sorte hinzufügen</button></div>
-    <div class="lbl">Einstellung</div>
-    <div class="card"><div class="loss"><span>Röstverlust<br><small style="color:var(--muted);font-size:13px">für Sorten ohne Angabe im Sortiment</small></span><span class="step"><button data-loss="-1" aria-label="Röstverlust verringern">−</button><output id="lossOut"></output><button data-loss="1" aria-label="Röstverlust erhöhen">+</button></span></div>
-      <div class="loss"><label for="wkIn">Woche</label><input class="wk" id="wkIn" autocomplete="off" enterkeyhint="done" placeholder="KW 42"></div>
-      <div class="loss days"><span>Rösttage</span><span class="dsel" id="dSel"></span></div></div>
     <div class="lbl">Cropster</div>
     <div class="crop" id="cropBox" hidden></div>
   </section>
@@ -859,23 +846,15 @@ function sugFor(r) {
   const per = P + (E ? E.kg : 0), cov = n => per > 0 ? ((H || 0) + n * e.s.size * (1 - e.loss / 100)) / per : null;
   return { known, H, P, buf, sea, learned: !!f.L, days: known && P > 0 ? H / (P / OPEN_DAYS) : null, n: nS, E, per, cov };
 }
-// Datum + KW nach w Wochen ab heute
-function inWeeks(w) { const d = new Date(); d.setDate(d.getDate() + Math.round(w * 7)); return { d, kw: isoWeek(d) }; }
-function covTxt(x, n) { const w = x.cov ? x.cov(n) : null; if (w == null) return "";
-  const t = inWeeks(w), nr = window.CROP ? CROP.nextRoast() : null, lo = nr ? t.d < nr : w < 1;
-  return `<span class="rb${lo ? " lo" : ""}">${n} ${n === 1 ? "Charge" : "Chargen"} ${x.known ? "+ Bestand " : ""}reicht ${w >= 6 ? "über 6 Wochen" : `bis ca. <b>KW ${t.kw}</b> (${t.d.toLocaleDateString("de-DE", { weekday: "short", day: "numeric", month: "short" })})`}${lo ? " · nicht bis zur nächsten Röstwoche" : w >= 2.5 && n > 0 ? " · nächste Woche kann sie ausfallen" : ""}</span>`; }
 function eigSort(n) { const L = salesInfo().sil;
   return L.some(x => { const b = normB(x.sorte || ""), a = normB(x.name || ""); return (b && n.includes(b)) || (a && a !== "muhle 2" && (n.includes(a) || n.split(" ")[0] === a.split(" ")[0])); }); }
 // Röstung dieser Liste läuft schon (ein Tag bestätigt): dann keine Vorschläge mehr, der Bestand enthält ja schon Geröstetes dieser Liste
 function roastStarted() { const id = curVId(); if (!id) return false; const c = sortimentInfo().conf; return Object.keys(c).some(k => k.startsWith(id + "#")); }
 let SG = new Map();
 function piHtml(r, started) {
+  // laden-v68: Erklärtext je Sorte (im Haus, Prognose, reicht …) entfernt, nur Vorschlag und „Zurück“ bleiben
   const x = sugFor(r); if (x.P == null && !x.known) return "";
-  const p = [];
-  if (x.known) p.push(`im Haus <b>${f1(x.H)} kg</b>` + (x.days != null ? ` · <span class="${x.days < 3 ? "lo" : ""}">${x.days < .5 ? "leer" : "reicht " + (x.days >= 12 ? "12+ Tage" : Math.round(x.days) + (Math.round(x.days) === 1 ? " Tag" : " Tage"))}</span>` : ""));
-  else if (x.P != null) p.push("im Lager noch nicht gezählt");
-  if (x.P != null) p.push(`Prognose <b>${f1(x.P)} kg</b>${x.sea ? ` (inkl. ${x.sea > 0 ? "+" : "−"}${String(Math.abs(x.sea)).replace(".", ",")} % ${salesInfo().sea.mon === 11 ? "Dezember" : "November"})` : ""} + ${x.buf} % Puffer${x.learned ? "" : " (Standard)"}` + (x.E ? ` + <span class="eg">Eigenbedarf ${f1(x.E.kg)} kg</span> (Cropster, Ø ${x.E.n} Wochen)` : x.eig ? " · dazu Eigenbedarf, darum kein Vorschlag" : ""));
-  let h = `<div class="pi">${p.join(" · ")}${x.P != null ? covTxt(x, r.batches.length) : ""}</div>`;
+  let h = "";
   if (x.n != null && x.known && !started && x.n !== r.batches.length) {
     const d = x.n - r.batches.length; SG.set(r.id, x.n);
     h += `<button class="sg" data-sg="${r.id}" data-n="${x.n}"><span>Vorschlag: ${x.n} ${x.n === 1 ? "Charge" : "Chargen"} (${d > 0 ? "+" : "−"}${Math.abs(d)})</span><u>Übernehmen</u></button>`;
@@ -932,7 +911,6 @@ function renderZahlen() {
       <input class="n" id="kg-${s.id}" data-f="totalG" inputmode="decimal" value="${kgInput(s.totalG)}" aria-label="${esc(s.name)}: verkaufte kg" enterkeyhint="done">
     </div>`).join("");
   $("srcInfo").textContent = { preset: "Verkauf KW 41 aus deiner Röstplanung übernommen. Für eine neue Woche den Bericht als Datei laden.", photo: "Aus dem Foto gelesen. Bitte kurz prüfen.", file: "Aus der Datei gelesen. Bitte kurz prüfen.", cleared: "Liste geleert, die alte ist im Verlauf. Für die neue Woche Datei laden oder Mengen eintippen." }[S.source] || "";
-  $("lossOut").textContent = S.loss + " %";
   $("wkIn").value = S.week || "";
   $("clearBtn0").hidden = !S.sorts.some(s => s.totalG > 0); $("clearAsk0").hidden = true;
   const sd = S.days || [];
@@ -1081,10 +1059,6 @@ $("addRow").addEventListener("click", () => {
   const s = { id: newId(), name: "", totalG: 0, size: 5, unsure: false }; S.sorts.push(s); save(); renderZahlen();
   $("nm-" + s.id).focus();
 });
-document.querySelector(".loss .step").addEventListener("click", e => {
-  const b = e.target.closest("button[data-loss]"); if (!b) return;
-  S.loss = Math.min(30, Math.max(5, S.loss + +b.dataset.loss)); save(); $("lossOut").textContent = S.loss + " %"; updBadges();
-});
 
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.tagName === "INPUT") { e.preventDefault(); e.target.blur(); } });
 document.addEventListener("pointerdown", e => { const a = document.activeElement; if (a && a.tagName === "INPUT" && e.target.tagName !== "INPUT" && !e.target.closest("label")) a.blur(); });
@@ -1201,19 +1175,6 @@ function rohSum(rows) {
   const list = rows.filter(r => r.batches.length).map(r => ({ name: r.name, kgs: r.batches.map(b => b.kg), kg: Core.sumKg(r.batches.map(b => b.kg)) })).sort((a, b) => b.kg - a.kg);
   return { list, kg: list.reduce((a, x) => a + x.kg, 0) };
 }
-/* laden-v52: Rohkaffee für die nächsten 4 Wochen je Bohne: (Prognose + Eigenbedarf) / (1 − echter Röstverlust), Bohnen aus dem letzten Cropster-Lot der Sorte */
-function roh4() {
-  const rows = computeBatches(), beans = new Map(); let tot = 0, nF = 0;
-  rows.forEach(r => { const x = sugFor(r); if (x.P == null) return; nF++;
-    const s = S.sorts.find(y => y.id === r.id), e = effSort(s), wk = (x.P * (1 + (x.buf || 0) / 100) + (x.E ? x.E.kg : 0)) / (1 - e.loss / 100), kg4 = wk * 4; tot += kg4;
-    const L = window.CROP ? CROP.lot(r.name) : null;
-    (L || [{ n: r.name, share: 1, id: "" }]).forEach(b => { const k = b.n.toLowerCase(), q = beans.get(k) || { n: b.n, id: b.id, kg: 0, from: new Set(), lot: !!L }; q.kg += kg4 * b.share; q.from.add(r.name.split(" ")[0]); beans.set(k, q); }); });
-  if (!nF) return "";
-  const L = [...beans.values()].sort((a, b) => b.kg - a.kg);
-  return `<div class="dayh"><b>Rohkaffee nächste 4 Wochen</b><span>≈ ${intFmt(Math.round(tot))} kg</span></div>
-    <p class="cap" style="margin-top:-4px">Prognose + Puffer + Eigenbedarf, mit echtem Röstverlust je Sorte. Bohnen aus dem letzten Cropster-Lot. Zum Abgleich mit deinem Rohkaffee-Lager.</p>
-    <div class="card rk4">${L.map(b => `<div class="lr"><b>${esc(b.n)}<small>${b.lot ? [...b.from].join(", ") + (b.id ? " · " + esc(b.id) : "") : "ohne Cropster-Lot"}</small></b><span>${intFmt(Math.round(b.kg))} kg<small>${f1(b.kg / 4)} kg/Woche</small></span></div>`).join("")}</div>`;
-}
 let lEdit = false;
 function renderListe() {
   const rows = computeBatches(); cleanAssign(rows);
@@ -1221,7 +1182,7 @@ function renderListe() {
   const h = lEdit && (days.some(l => l.length) || open.length) ? DIX().map(d => edGroup(days[d], d)).join("") + (open.length ? edGroup(open, 3) : "") + `<p class="cap" style="margin:10px 0 0">Am ≡ festhalten und ziehen, auch auf einen anderen Tag. Chargen änderst du unter „Chargen“.</p>` : listHtml(days, open, null, true), rk = rohSum(rows);
   $("lList").classList.toggle("ed", !!lEdit && !!h);
   $("lEditBtn").hidden = !h; $("lEditBtn").textContent = lEdit ? "Fertig" : "Bearbeiten";
-  $("lList").innerHTML = h ? h + `<div class="dayh"><b>Rohkaffee gesamt</b><span>${rk.list.reduce((a, x) => a + x.kgs.length, 0)} Chargen · ${intFmt(rk.kg)} kg roh</span></div><div class="card">${rk.list.map(x => `<div class="lr"><b style="font-weight:500">${esc(x.name)}</b><span>${batchText(x.kgs)} · ${intFmt(x.kg)} kg</span></div>`).join("")}</div>${roh4()}` : `<div class="empty">Noch keine Chargen. Trage unter „Zahlen“ den Verkauf ein.</div>`;
+  $("lList").innerHTML = h ? h + `<div class="dayh"><b>Rohkaffee gesamt</b><span>${rk.list.reduce((a, x) => a + x.kgs.length, 0)} Chargen · ${intFmt(rk.kg)} kg roh</span></div><div class="card">${rk.list.map(x => `<div class="lr"><b style="font-weight:500">${esc(x.name)}</b><span>${batchText(x.kgs)} · ${intFmt(x.kg)} kg</span></div>`).join("")}</div>` : `<div class="empty">Noch keine Chargen. Trage unter „Zahlen“ den Verkauf ein.</div>`;
   $("clearAsk").hidden = true;
   $("autoAll2").hidden = !open.length;
   savedNote(); autoKeepSoon();
