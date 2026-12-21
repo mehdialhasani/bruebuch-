@@ -165,6 +165,16 @@ button.danger{color:var(--bad)}
 .env.done .ck i{background:var(--good);border-color:var(--good);color:var(--paper)}
 .env.done .who b,.env.done .tot{text-decoration:line-through;color:var(--muted)}
 .envx{display:flex;flex-direction:column;gap:6px;border-top:1px dashed var(--line);padding-top:10px}
+/* laden-v69: Schritte 1–6, Zwischensumme beim Zählen bleibt sichtbar, Datum & Sockel unten */
+.total.stick{position:sticky;bottom:calc(84px + env(safe-area-inset-bottom,0px));background:var(--paper);margin:0 -16px -16px;padding:10px 16px 12px;border-radius:0 0 16px 16px;z-index:2}
+.diffl{margin:-6px 0 0;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+.next{min-height:54px;width:100%;font-size:16px}
+details.more{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:0 16px}
+details.more>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 0;font-weight:600}
+details.more>summary::-webkit-details-marker{display:none}
+details.more>summary small{font-weight:400;color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
+details.more>summary::after{content:"›";color:var(--muted);transition:transform .2s}details.more[open]>summary::after{transform:rotate(90deg)}
+details.more .mb{display:flex;flex-direction:column;gap:12px;padding:0 0 16px}
 /* laden-v67: Status, EC-Zeile, Verteilung EC/Bar getrennt, Nachfrage-Blatt */
 .stat{margin:6px 0 0;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:var(--bg);border:1px solid var(--line);color:var(--muted)}
 .stat::before{content:"";width:8px;height:8px;border-radius:99px;background:currentColor}
@@ -219,6 +229,140 @@ button.danger{color:var(--bad)}
 .lgx::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:3;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.55) 48%,transparent 60%) no-repeat;background-size:250% 100%;background-position:var(--sx,150%) 0;mix-blend-mode:soft-light;opacity:.9}
 @media (prefers-color-scheme:dark){.lgx::after{opacity:.35}.lgx-th::before{opacity:calc(var(--ho,.55)*.5)}}
 @media (prefers-reduced-motion:reduce){.lgx::after{display:none}}
+
+/* ---------- laden-v69 Design: ruhiger, dichter, weniger Kästen ---------- */
+.wrap{padding-block:12px calc(100px + env(safe-area-inset-bottom,0px))}
+.page{gap:12px}
+h1{font-size:30px}
+.top .sub{margin:2px 0 0;font-size:14px}
+.stat{margin:6px 0 0;font-size:12px;padding:2px 9px}
+.card{border:0;border-radius:18px;padding:14px 14px 12px;gap:10px;box-shadow:0 1px 0 var(--line)}
+.card>.field,#sec-ec .field{flex:none}
+h2{font-size:17px;display:flex;align-items:center;gap:9px}
+h2 .nb{flex:none;width:22px;height:22px;border-radius:99px;background:var(--accent);color:var(--accent-ink);font:700 12px/22px var(--f-body);text-align:center;font-style:normal}
+.hint{font-size:13px;line-height:1.4}
+.card>h2+.hint{margin-top:-6px!important}
+.inrow{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.inrow>.l{display:flex;flex-direction:column;min-width:0}
+.inrow>.l b{font-weight:600;font-size:15px}
+.inrow>.l .hint{font-size:12.5px}
+.inrow .eur{flex:0 0 132px}
+.inrow input.money{padding:9px 28px 9px 10px;font-size:17px;font-weight:600}
+/* Zählen: Zeilen statt Kästen */
+.denoms{gap:0 16px}
+.groupT{margin:6px 0 2px;font-size:11px}
+.dn{grid-template-columns:50px 1fr 76px;gap:10px;padding:3px 0;border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.dn:last-child{border-bottom:0}
+.chip{font-size:13px;padding:4px 0;border-radius:7px}
+.stepper{border:0;background:transparent;gap:4px}
+.stepper button{width:34px;height:34px;padding:0;border-radius:99px;background:var(--bg);color:var(--ink);font-size:18px}
+.stepper input{flex:1;min-width:0;height:34px;padding:0 2px;font-size:16px;font-weight:600;border-radius:8px}
+.stepper input:placeholder-shown{font-weight:400}
+.dn .amt{font-size:13px}
+.total{padding-top:8px}
+.total.stick{margin:0 -14px -12px;padding:10px 14px 12px;border-top:1px solid var(--line);border-radius:0 0 18px 18px;box-shadow:0 -6px 12px -10px var(--shadow)}
+.total .amt{font-size:19px}
+/* Kassensystem */
+.takebox{border-width:0;border-radius:12px;padding:10px 12px}
+.takeamt{font-size:24px}
+.takesub{font-size:12.5px;color:var(--muted)}
+.diffl{margin:-2px 0 0;font-size:14px;text-align:right}
+/* Rückfragen ohne eigene Überschrift */
+#qAc,#qTc{padding:0;background:none;box-shadow:none;gap:0}
+#qAc>h2,#qTc>h2{display:none}
+.q,.ok{font-size:14px;padding:9px 12px}
+/* Bon */
+h2.bonT{font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:6px 2px -4px}
+.receipt{padding:16px 14px 12px;font-size:14px;line-height:1.35;border:0}
+.receipt .r{padding:3px 0}
+.receipt hr{margin:8px 0}
+.actions{gap:8px}
+.actions>button{min-height:44px}
+.next{min-height:52px;border-radius:14px}
+details.more{border:0;border-radius:18px;padding:0 14px}
+details.more>summary{padding:12px 0}
+details.more>summary small{text-align:right}
+/* Trinkgeld */
+.ecline{border:0;border-radius:18px;padding:10px 14px;box-shadow:0 1px 0 var(--line)}
+.ecline b{font-size:17px}
+.tline{font-size:11px}
+.line{padding:6px 0}
+.line input{padding:8px;font-size:16px}
+.quick button{padding:4px 11px;font-size:13px}
+.env2{border:0;padding:8px 10px 10px}
+.part{border:0;padding:6px 8px}
+.seg button{padding:5px 11px}
+.ecline b{white-space:nowrap}
+.ecline a,.q a{color:var(--accent);text-decoration:none;font-weight:600}
+.parts{gap:0}
+.part{background:none;border-radius:0;padding:6px 0 4px 40px;border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.part .ph{font-size:11px}
+.part .ph b{font-size:14px}
+.part .pl .chip{min-width:40px;font-size:12px;padding:2px 0}
+.pcs{gap:4px 10px}
+.part .xt{border-top:0;padding-top:0}
+.env2{gap:4px;border-radius:14px}
+.env2 .tot{font-size:18px}
+details.more>summary>span{white-space:nowrap}
+
+/* ---------- Entwurf: Verteilen deutlicher (A je Person als Tabelle, B nach Schein austeilen) ---------- */
+.vsw{display:flex;background:var(--bg);border-radius:11px;padding:3px;gap:2px}
+.vsw button{flex:1;border:0;background:transparent;font-size:14px;font-weight:600;padding:8px 6px;border-radius:9px;color:var(--muted);min-height:38px}
+.vsw button[aria-pressed="true"]{background:var(--paper);color:var(--ink);box-shadow:0 1px 3px var(--shadow)}
+.bchip{display:inline-flex;align-items:center;justify-content:center;min-width:62px;height:34px;padding:0 8px;border-radius:7px;font:700 15px/1 var(--f-body);font-variant-numeric:tabular-nums;background:var(--accent-soft);color:var(--ink)}
+.bchip.coin{border-radius:99px;background:transparent;border:2px solid var(--line);min-width:52px}
+.ptab{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.ptab th{font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);text-align:right;padding:4px 4px 6px}
+.ptab th:first-child{text-align:left}
+.ptab td{padding:5px 4px;border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent);text-align:right;font-size:22px;font-weight:700}
+.ptab td:first-child{text-align:left}
+.ptab td.z{color:color-mix(in srgb,var(--muted) 45%,transparent);font-weight:400;font-size:18px}
+.ptab .ec{color:var(--accent)}
+.ptab tfoot td{font-size:14px;font-weight:600;color:var(--muted);border-top:1px dashed var(--line)}
+.ptab tfoot td.ec{color:var(--accent)}
+.pc{background:var(--bg);border-radius:16px;padding:10px 12px 8px;display:flex;flex-direction:column;gap:6px}
+.pc .eh2{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:10px;align-items:center;border:0;background:transparent;padding:0;text-align:left;font-weight:400;width:100%;min-height:44px}
+.pc .eh2 i{width:26px;height:26px;border-radius:999px;border:1.5px solid var(--muted);display:grid;place-items:center;font:700 14px/1 var(--f-body);font-style:normal;color:transparent}
+.pc .who{display:flex;flex-direction:column;min-width:0}.pc .who small{font-size:13px;color:var(--muted)}
+.pc .tot{font-weight:700;font-variant-numeric:tabular-nums}
+.pc .who b{font-size:19px}
+.pc .tot{font-size:24px!important}
+.pc.done{opacity:.75}.pc.done .ptab{display:none}
+.pc.done .eh2 i{background:var(--good);border-color:var(--good);color:var(--paper)}
+.pc.done .who b,.pc.done .tot{text-decoration:line-through;color:var(--muted)}
+.mx{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;table-layout:fixed}
+.mx th{padding:0 2px 8px;vertical-align:bottom}
+.mx th:first-child{width:76px}
+.mx th button{width:100%;border:0;background:var(--bg);border-radius:10px;padding:6px 2px;display:flex;flex-direction:column;align-items:center;gap:1px;font-weight:600;font-size:14px;min-height:54px}
+.mx th button small{font-size:12px;font-weight:500;color:var(--muted)}
+.mx th button.on{background:color-mix(in srgb,var(--good) 25%,transparent)}
+.mx th button.on b{text-decoration:line-through}
+.mx td{border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent);padding:6px 2px;text-align:center;font-size:24px;font-weight:700}
+.mx td:first-child{text-align:left}
+.mx td.z{color:color-mix(in srgb,var(--muted) 40%,transparent);font-size:18px;font-weight:400}
+.mx td.off{opacity:.3}
+.mx tfoot td{font-size:14px;font-weight:600;color:var(--muted);border-top:1px dashed var(--line);padding-top:8px}
+.mx td .sum{display:block;font-size:11px;font-weight:500;color:var(--muted);margin-top:-2px}
+.mxNote{background:var(--accent-soft);border-radius:12px;padding:9px 12px;font-size:14px}
+
+/* ---------- Mehdi 2026-12-21: Zählen wieder nur Eingabefelder (ohne +/−), Komma automatisch, Weiter-Knopf über der Tastatur ---------- */
+.dn{grid-template-columns:62px 92px 1fr;gap:12px;padding:5px 0}
+.dn .cnt{height:40px;border:1px solid transparent;border-radius:10px;background:var(--bg);text-align:center;font:700 19px/1 var(--f-body);font-variant-numeric:tabular-nums;padding:0 6px;color:var(--ink)}
+.dn .cnt:placeholder-shown{font-weight:400;color:color-mix(in srgb,var(--muted) 55%,transparent)}
+.dn .cnt:focus{border-color:var(--accent);background:var(--paper);outline:none}
+.dn.has .cnt{background:color-mix(in srgb,var(--accent) 14%,var(--bg))}
+.dn .chip{font-size:14px;padding:6px 0}
+.dn .amt{font-size:14px}
+#nextKey{position:fixed;right:12px;z-index:80;min-height:44px;padding:0 18px;border-radius:99px;border:0;background:var(--accent);color:var(--accent-ink);font:700 16px var(--f-body);box-shadow:0 6px 20px rgba(0,0,0,.35)}
+
+/* Je-Person-Karten deutlicher */
+.pc{border-left:5px solid var(--accent);border-radius:16px;padding:12px 14px 10px;gap:8px}
+.pc .who b{font-size:21px;font-weight:700}
+.pc .tot{font-size:26px!important;color:var(--accent)}
+.pc .ptab td{font-size:24px;padding:6px 4px}
+.pc .bchip{min-width:70px;height:38px;font-size:16px}
+.pc.done{border-left-color:var(--good)}
+.pc .ptab tfoot td{font-size:14px;padding-top:8px;white-space:nowrap}
 </style>
 
 <div class="wrap">
@@ -226,59 +370,63 @@ button.danger{color:var(--bad)}
 <section class="page" id="p-abrechnung">
   <div class="top">
     <div><h1>Abrechnung</h1><p class="sub" id="dateLabel"></p><p class="stat" id="stat1"></p></div>
-    <div class="row" style="flex:0 0 auto;align-items:flex-end">
-      <div class="field" style="flex:0 0 150px"><label for="date">Datum</label><input type="date" id="date"></div>
-      <button class="small ghost" id="newDay" style="margin-bottom:4px">Neuer Tag</button>
-    </div>
   </div>
   <div class="banner" id="exBanner" hidden><span>Das sind <b>Beispielzahlen</b>, damit du siehst, wie es aussieht.</span><button class="primary small" id="exClear">Leeren und loslegen</button></div>
   <div class="banner" id="dayBanner" hidden><span id="dayTxt"></span><button class="primary small" id="dayToday">Auf heute setzen</button></div>
   <div class="editing" id="editing" hidden></div>
 
-  <div class="sum">
+  <div class="sum" hidden>
     <div><span>Gezählt</span><span id="sTill">0,00 €</span></div>
     <div><span>Abschöpfen</span><span id="sTake">–</span></div>
     <div><span>Differenz</span><span id="sDiff">–</span></div>
   </div>
 
   <div class="card" id="sec-ec">
-    <div class="field"><label for="tipCard">1 · EC-Trinkgeld aus der Kasse nehmen</label><div class="eur"><input class="money" id="tipCard" inputmode="decimal" placeholder="0,00"></div></div>
-    <p class="hint">Betrag laut Kartenterminal. Als Erstes bar aus der Kasse nehmen und zur Seite legen, er wird beim Trinkgeld verteilt.</p>
+    <h2><i class="nb">1</i>EC-Trinkgeld raus</h2>
+    <div class="inrow"><label class="l" for="tipCard"><span class="hint">Betrag laut Kartenterminal. Bar aus der Kasse nehmen und zur Seite legen.</span></label><div class="eur"><input class="money" id="tipCard" inputmode="numeric" pattern="[0-9]*" data-cent="1" placeholder="0,00"></div></div>
     <p class="hint" id="ecSplit" hidden></p>
   </div>
 
   <div class="card" id="sec-kasse">
-    <h2>2 · Bargeld in der Kasse</h2>
-    <p class="hint" style="margin-top:-8px">Zählen, nachdem das EC-Trinkgeld rausgenommen ist.</p>
+    <h2><i class="nb">2</i>Bargeld in der Kasse</h2>
+    <p class="hint">Zählen, nachdem das EC-Trinkgeld raus ist.</p>
     <div class="denoms" id="tillGrid"></div>
-    <div class="total"><span class="lbl">Gezählt</span><span class="amt" id="tillTotal">0,00 €</span></div>
+    <div class="total stick"><span class="lbl">Gezählt</span><span class="amt" id="tillTotal">0,00 €</span></div>
   </div>
 
   <div class="card" id="sec-system">
-    <h2>3 · Kassensystem</h2>
+    <h2><i class="nb">3</i>Kassensystem</h2>
     <div class="takebox" id="takeBox">
       <span class="lbl">Abschöpfung für den Tresor</span>
       <span class="takeamt" id="takeAmt">–</span>
       <span class="takesub" id="takeHint">Erst zählen, dann steht hier der Betrag.</span>
     </div>
-    <div class="field"><label for="cashSales">Soll laut System (Kontrolle)</label><div class="eur"><input class="money" id="cashSales" inputmode="decimal" placeholder="0,00"></div></div>
-    <p class="hint">Ablesen, nachdem die Abschöpfung im System ausgebucht ist.</p>
-    <div class="sockel"><label for="keep" class="lbl">Sockel</label><div class="eur"><input class="money" id="keep" inputmode="decimal" placeholder="150,00"></div></div>
-    <p class="hint" style="margin-top:-8px">Bleibt immer drin. Abgeschöpft wird nur in vollen 10 €.</p>
+    <div class="inrow"><label class="l" for="cashSales"><b>Soll laut System</b><span class="hint">nach dem Ausbuchen ablesen</span></label><div class="eur"><input class="money" id="cashSales" inputmode="numeric" pattern="[0-9]*" data-cent="1" placeholder="0,00"></div></div>
+    <p class="diffl" id="diffLine" hidden></p>
   </div>
 
-  <div class="card"><h2>Rückfragen</h2><div class="qs" id="qA"></div></div>
+  <div class="card" id="qAc"><h2>Rückfragen</h2><div class="qs" id="qA"></div></div>
 
-  <h2 style="margin-top:4px">Zum Eintragen</h2>
+  <h2 class="bonT">Zum Eintragen</h2>
   <div class="receipt" id="bonA"></div>
-  <div class="actions"><button class="primary" id="copyA">Text kopieren</button><button class="saveBtn">Abschluss speichern</button></div>
+  <div class="actions"><button class="ghost" id="copyA">Text kopieren</button><button class="saveBtn primary" hidden>Abschluss speichern</button></div>
   <textarea class="fallback" id="fbA" hidden readonly aria-label="Text zum Kopieren"></textarea>
   <div class="toast" role="status"></div>
+  <button class="primary next" id="goTip">Weiter zum Trinkgeld ›</button>
+  <details class="more" id="moreBox"><summary><span>Datum &amp; Sockel</span><small id="moreSum"></small></summary><div class="mb">
+    <div class="row" style="align-items:flex-end">
+      <div class="field" style="flex:1 1 150px"><label for="date">Datum</label><input type="date" id="date"></div>
+      <button class="small ghost" id="newDay" style="margin-bottom:1px">Neuer Tag</button>
+    </div>
+    <p class="hint" style="margin-top:-4px">Am nächsten Tag fängt die Kasse von selbst neu an. „Neuer Tag“ nur, wenn du heute nochmal von vorne willst.</p>
+    <div class="sockel"><label for="keep" class="lbl">Sockel</label><div class="eur"><input class="money" id="keep" inputmode="numeric" pattern="[0-9]*" data-cent="1" placeholder="150,00"></div></div>
+    <p class="hint" style="margin-top:-4px">Bleibt immer drin. Abgeschöpft wird nur in vollen 10 €.</p>
+  </div></details>
 </section>
 
 <section class="page" id="p-trinkgeld" hidden>
   <div class="top"><div><h1>Trinkgeld</h1><p class="sub" id="dateLabel2"></p><p class="stat" id="stat2"></p></div></div>
-  <div class="sum">
+  <div class="sum" hidden>
     <div><span>EC</span><span id="tCard">0,00 €</span></div>
     <div><span>Bar</span><span id="tBar">0,00 €</span></div>
     <div><span>Stunden</span><span id="tHours">0</span></div>
@@ -288,11 +436,11 @@ button.danger{color:var(--bad)}
 
   <div class="card" id="sec-tip">
     <div class="row" style="align-items:center;justify-content:space-between">
-      <h2>1 · Trinkgeldkasse (bar)</h2>
+      <h2><i class="nb">4</i>Trinkgeldkasse (bar)</h2>
       <div class="seg" role="group" aria-label="Trinkgeldkasse erfassen"><button id="tmCount" aria-pressed="true">Zählen</button><button id="tmSum" aria-pressed="false">Summe</button></div>
     </div>
     <div id="tipCountBox"><div class="denoms" id="tipGrid"></div></div>
-    <div class="field" id="tipSumBox" hidden><label for="tipSum">Summe Trinkgeldkasse</label><div class="eur"><input class="money" id="tipSum" inputmode="decimal" placeholder="0,00"></div></div>
+    <div class="field" id="tipSumBox" hidden><label for="tipSum">Summe Trinkgeldkasse</label><div class="eur"><input class="money" id="tipSum" inputmode="numeric" pattern="[0-9]*" data-cent="1" placeholder="0,00"></div></div>
     <div class="total" style="padding-bottom:0"><span class="lbl">Trinkgeldkasse</span><span class="amt" id="tipBox" style="font-size:16px;font-weight:500">0,00 €</span></div>
     <div class="total" style="border-top:0;padding-top:0"><span class="lbl" id="tipAdjLbl">Kassendifferenz (nur Info)</span><span class="amt" id="tipAdj" style="font-size:16px;font-weight:500">–</span></div>
     <div class="total"><span class="lbl">Bar zum Verteilen</span><span class="amt" id="tipBar">0,00 €</span></div>
@@ -300,8 +448,8 @@ button.danger{color:var(--bad)}
   </div>
 
   <div class="card" id="sec-team">
-    <h2>2 · Wer hat gearbeitet?</h2>
-    <p class="hint" style="margin-top:-8px">Stunden als 7,5 oder 7:30. EC und Bar werden getrennt nach denselben Stunden aufgeteilt.</p>
+    <h2><i class="nb">5</i>Wer hat gearbeitet?</h2>
+    <p class="hint">Stunden als 7,5 oder 7:30. EC und Bar werden getrennt nach denselben Stunden aufgeteilt.</p>
     <div class="tline" aria-hidden="true"><span>Name</span><span>Std.</span><span class="ec">EC €</span><span>Bar €</span><span></span></div>
     <div class="lines" id="staffList"></div>
     <div class="tline foot"><span>Summe</span><span id="fHours">0</span><span class="ec" id="fCard">–</span><span id="fBar">–</span><span></span></div>
@@ -310,13 +458,13 @@ button.danger{color:var(--bad)}
     <button class="ghost small" id="addStaff" style="align-self:flex-start">+ Person</button>
   </div>
 
-  <div class="card"><h2>Rückfragen</h2><div class="qs" id="qT"></div></div>
+  <div class="card" id="qTc"><h2>Rückfragen</h2><div class="qs" id="qT"></div></div>
 
   <div class="card" id="envBox"></div>
 
-  <h2 style="margin-top:4px">Zum Eintragen</h2>
+  <h2 class="bonT">Zum Eintragen</h2>
   <div class="receipt" id="bonT"></div>
-  <div class="actions"><button class="primary" id="copyT">Text kopieren</button><button class="saveBtn">Abschluss speichern</button></div>
+  <div class="actions"><button class="ghost" id="copyT">Text kopieren</button><button class="saveBtn primary" hidden>Abschluss speichern</button></div>
   <textarea class="fallback" id="fbT" hidden readonly aria-label="Text zum Kopieren"></textarea>
   <div class="toast" role="status"></div>
 </section>
@@ -331,6 +479,7 @@ button.danger{color:var(--bad)}
 </section>
 </div>
 
+<button id="nextKey" type="button" hidden>Weiter ›</button>
 <div class="sheet" id="sheet" hidden><div class="sheetbox" role="dialog" aria-modal="true" aria-labelledby="shT"><h2 id="shT"></h2><p class="hint" id="shX"></p><div class="shB" id="shB"></div></div></div>
 
 <nav class="tabbar lgx" role="tablist" aria-label="Seiten">
@@ -410,17 +559,15 @@ function calc(st){
 }
 
 function qAbr(r,st){const q=[],add=(s,t,g)=>q.push({s,t,g});
-  if(!String(st.tipCard).trim())add("warn","Gab es heute EC-Trinkgeld? Erst rausnehmen und eintragen, 0 falls keins.","tipCard");else if(isNaN(r.tipCardIn))add("bad","Das EC-Trinkgeld ist keine gültige Zahl.","tipCard");
-  if(r.till===0)add("warn","Noch nichts gezählt. Wie viele Scheine und Münzen liegen in der Kasse?","sec-kasse");
-  if(!String(st.cashSales).trim())add("warn",r.take!=null?`Abschöpfung von ${fmt(r.take)} im System ausbuchen. Was zeigt es danach als Soll in der Kasse?`:"Was zeigt das System als Soll in der Kasse?","cashSales");else if(isNaN(r.cash))add("bad","Das Soll ist keine gültige Zahl.","cashSales");
+  if(String(st.tipCard).trim()&&isNaN(r.tipCardIn))add("bad","Das EC-Trinkgeld ist keine gültige Zahl.","tipCard");
+  if(String(st.cashSales).trim()&&isNaN(r.cash))add("bad","Das Soll ist keine gültige Zahl.","cashSales");
   if(String(st.keep).trim()&&isNaN(r.baseIn))add("bad","Der Sockel ist keine gültige Zahl.","keep");
   if(r.diff!=null&&Math.abs(r.diff)>=500)add("bad",`Die Differenz ist mit ${fmtS(r.diff)} recht groß. Nochmal zählen und prüfen, ob EC-Trinkgeld und Abschöpfung im System richtig ausgebucht sind.`,"sec-kasse");
   if(r.till>0&&!isNaN(r.base)&&r.till<r.base)add("bad",`Gezählt sind nur ${fmt(r.till)}, der Sockel ist aber ${fmt(r.base)}. Es wird nichts abgeschöpft.`,"sec-kasse");
   return q}
 function qTip(r,st){const q=[],add=(s,t,g)=>q.push({s,t,g});
   if(st.tipMode==="sum"&&String(st.tipSum).trim()&&isNaN(parse(st.tipSum)))add("bad","Die Summe der Trinkgeldkasse ist keine gültige Zahl.","tipSum");
-  if(!String(st.tipCard).trim())add("warn","Gab es heute EC-Trinkgeld? Trag 0 ein, falls nicht.","tipCard");
-  else if(isNaN(r.tipCardIn))add("bad","Das EC-Trinkgeld ist keine gültige Zahl.","tipCard");
+  if(String(st.tipCard).trim()&&isNaN(r.tipCardIn))add("bad","Das EC-Trinkgeld ist keine gültige Zahl.","tipCard");
   r.staff.forEach((s,i)=>{const raw=st.staff[i];if(!String(raw.name||"").trim()&&!String(raw.hours||"").trim())return;const who=s.name||"Person "+(i+1);
     if(isNaN(s.min))add("bad",`Stunden bei ${esc(who)} nicht lesbar. Schreib z. B. 7,5 oder 7:30.`,"sth_"+i);
     else if(!s.min)add("warn",`Wie lange hat ${esc(who)} gearbeitet?`,"sth_"+i);
@@ -428,9 +575,7 @@ function qTip(r,st){const q=[],add=(s,t,g)=>q.push({s,t,g});
     else if(s.min>14*60)add("warn",`${esc(s.name)} mit ${hTxt(s.min)}? Bitte prüfen.`,"sth_"+i)});
   const n=r.staff.map(s=>s.name.toLowerCase()).filter(Boolean);
   if(new Set(n).size!==n.length)add("warn","Ein Name steht doppelt in der Liste.","sec-team");
-  if(r.tipTotal>0&&r.minutes===0)add("warn","Es gibt Trinkgeld, aber noch niemanden mit Stunden. Wer hat gearbeitet?","sec-team");
   if(r.tipBar<0)add("bad",`Das Bar-Trinkgeld reicht nicht, um die fehlenden ${fmt(-r.diff)} in der Kasse auszugleichen.`,"sec-tip");
-  if(r.tipBox===0&&String(st.tipCard).trim()&&r.minutes>0)add("warn","Noch kein Bar-Trinkgeld eingetragen. Trinkgeldkasse schon gezählt?","sec-tip");
   return q}
 
 function bonA(r,st){const L=[],row=(a,b,c)=>L.push({a,b,c}),hr=()=>L.push({hr:1});
@@ -459,7 +604,7 @@ const bonText=L=>L.map(l=>l.hr?"--------------------------------":l.t!=null?l.t:
 function denomGrid(el,key,notes){
   let h="";for(const [t,arr] of [["Scheine",notes],["Münzen",COINS]]){h+=`<div class="groupT">${t}</div>`;
     for(const d of arr){const id=key+"_"+d;h+=`<div class="dn" data-k="${key}" data-d="${d}"><span class="chip${d<500?" coin":""}">${dl(d)}</span>
-      <div class="stepper"><button type="button" data-step="-1" aria-label="${dl(d)} weniger">−</button><input class="cnt" id="${id}" inputmode="numeric" placeholder="0" aria-label="Anzahl ${dl(d)}"><button type="button" data-step="1" aria-label="${dl(d)} mehr">+</button></div>
+      <input class="cnt" id="${id}" inputmode="numeric" pattern="[0-9]*" placeholder="0" aria-label="Anzahl ${dl(d)}">
       <span class="amt">–</span></div>`}}
   el.innerHTML=h;
   el.addEventListener("input",e=>{const r=e.target.closest(".dn");if(!r)return;const v=e.target.value.replace(/\D/g,"");e.target.value=v;S[key][r.dataset.d]=v?+v:0;update()});
@@ -514,13 +659,18 @@ function update(){
   $("pCard").textContent=n2(r.perCard);$("pBar").textContent=n2(r.perBar);
   r.staff.forEach((s,i)=>{const a=$("stc_"+i),b=$("stb_"+i);if(a)a.textContent=n2(s.shareCard);if(b)b.textContent=n2(s.shareBar)});
   const qa=qAbr(r,S),qt=qTip(r,S);
-  $("qA").innerHTML=qa.length?qHTML(qa):`<div class="ok">Alles da und die Kasse stimmt auf den Cent.</div>`;
-  $("qT").innerHTML=qt.length?qHTML(qt):`<div class="ok">Alles da, die Verteilung geht auf den Cent auf.</div>`;
+  // laden-v69: Rückfragen nur bei echten Problemen; „Alles da“ erst, wenn wirklich alles eingetragen ist
+  const doneA=r.till>0&&ok(r.cash)&&String(S.tipCard).trim()!==""&&!isNaN(r.tipCardIn),doneT=r.minutes>0&&r.tipTotal>0;
+  $("qA").innerHTML=qa.length?qHTML(qa):`<div class="ok">Alles da${r.diff===0?" und die Kasse stimmt auf den Cent":""}.</div>`;$("qAc").hidden=!qa.length&&!doneA;
+  $("qT").innerHTML=qt.length?qHTML(qt):`<div class="ok">Alles da, die Verteilung geht auf den Cent auf.</div>`;$("qTc").hidden=!qt.length&&!doneT;
+  const dLn=$("diffLine");dLn.hidden=r.diff==null;if(r.diff!=null){dLn.textContent="Differenz: "+(r.diff===0?"0,00 € · stimmt":fmtS(r.diff));dLn.className="diffl "+(r.diff===0?"st-ok":Math.abs(r.diff)>=500?"st-bad":"st-warn")}
+  $("moreSum").textContent=shortDate(S.date)+" · Sockel "+(ok(r.baseIn)?fmt(r.baseIn):fmt(r.base));
   LA=bonA(r,S);LT=bonT(r,S);$("bonA").innerHTML=bonHTML(LA);$("bonT").innerHTML=bonHTML(LT);
   $("dateLabel").textContent=longDate(S.date);$("dateLabel2").textContent=longDate(S.date);
   $("exBanner").hidden=!S.example;
   const ed=editingId&&hist.find(h=>h.id===editingId&&h.date!==today());$("editing").hidden=!ed;if(ed)$("editing").textContent=`Du bearbeitest den gespeicherten Abschluss vom ${shortDate(ed.date)}. Änderungen werden automatisch gespeichert, „Neuer Tag“ beendet die Bearbeitung.`;
-  const saved=hist.some(h=>h.date===S.date);document.querySelectorAll(".saveBtn").forEach(b=>b.textContent=saved&&!S.example?"Abschluss aktualisieren":"Abschluss speichern");
+  // laden-v69: speichert automatisch; Knopf nur, wenn das nicht geht (für das Datum gibt es schon einen anderen Abschluss)
+  const needBtn=!S.example&&!isBlank()&&!!S.date&&!canAuto();document.querySelectorAll(".saveBtn").forEach(b=>{b.hidden=!needBtn;b.textContent="Gespeicherten Abschluss ersetzen"});
   store.set("kasse.editId",editingId);status();
   const hasEC=String(S.tipCard).trim()!=="";
   $("ecLine").innerHTML=`<div><span class="lbl">EC-Trinkgeld</span><span class="hint">${hasEC?"steht in der Abrechnung, Schritt 1":"noch nicht eingetragen"}</span></div><div style="display:flex;align-items:center;gap:12px"><b>${hasEC&&ok(r.tipCardIn)?fmt(r.tipCard):"–"}</b><a href="#" data-go="tipCard">${hasEC?"Ändern":"Eintragen"}</a></div>`;
@@ -530,7 +680,8 @@ function update(){
 
 // Umschläge: EC- und Bar-Anteil zusammen. Zuerst Scheine und Münzen aus der gezählten Trinkgeldkasse (genau passend, wenn möglich),
 // was dann noch fehlt, kommt bar aus der Kasse (das EC-Trinkgeld, plus Tausch gegen übrige Münzen aus der Trinkgeldkasse).
-const ENV=[5000,2000,1000,500,200,100,50,20,10,5,2,1];
+// Mehdi 2026-12-21: 1, 2 und 5 Cent werden nicht verteilt (Beträge bleiben krumm, wer verteilt, rundet selbst)
+const ENV=[5000,2000,1000,500,200,100,50,20,10];const f10=c=>Math.floor(c/10)*10;
 const greedy=c=>{const o={};for(const d of ENV){const n=Math.floor(c/d);if(n){o[d]=n;c-=n*d}}return o};
 const pick=(c,pool)=>{const o={};let rem=c;for(const d of ENV){const n=Math.min(Math.floor(rem/d),pool[d]||0);if(n){o[d]=n;rem-=n*d}}
   if(!rem||c>40000)return{o,rem};
@@ -551,12 +702,12 @@ function envPlan(r){const ppl=r.staff.map((s,i)=>({...s,k:envKey(s,i),i,bar:Math
   const sum=o=>Object.entries(o).reduce((a,[d,n])=>a+d*n,0);
   ppl.forEach(s=>{s.ec=greedy(s.card);add(ecAll,s.ec)});
   if(!counted)ppl.forEach(s=>{s.b=greedy(s.bar);s.xs=0});
-  else{const pool0={};Object.entries(S.tip).forEach(([d,n])=>{if(n>0)pool0[d]=n});
+  else{const pool0={};Object.entries(S.tip).forEach(([d,n])=>{if(n>0&&+d>=10)pool0[d]=n});
     // Reihenfolge durchprobieren (bis 4 Personen alle, sonst nach Größe): die mit dem wenigsten Tausch gewinnt
     const perms=a=>a.length<2?[a]:a.flatMap((x,i)=>perms([...a.slice(0,i),...a.slice(i+1)]).map(r=>[x,...r]));
     const base=[...ppl].sort((a,b)=>b.bar-a.bar||a.i-b.i),orders=ppl.length<=4?[base,...perms(base)]:[base];const mk=JSON.stringify([pool0,base.map(s=>[s.k,s.bar])]);let best=envMemo.k===mk?envMemo.v:null;
     if(!best)for(const ord of orders){const pl={...pool0},res=new Map();let xs=0;
-      for(const s of ord){const x=pick(s.bar,pl);Object.entries(x.o).forEach(([d,n])=>pl[d]-=n);res.set(s.k,x);xs+=x.rem}
+      for(const s of ord){const x=pick(f10(s.bar),pl);Object.entries(x.o).forEach(([d,n])=>pl[d]-=n);res.set(s.k,x);xs+=x.rem}
       if(!best||xs<best.xs)best={xs,res,pl};if(!xs)break}
     envMemo={k:mk,v:best};best={...best,pl:{...best.pl}};
     ppl.forEach(s=>{const x=best.res.get(s.k),t=greedy(x.rem);s.b={};add(s.b,x.o);add(s.b,t);s.xs=x.rem;add(till,t)});
@@ -564,22 +715,54 @@ function envPlan(r){const ppl=r.staff.map((s,i)=>({...s,k:envKey(s,i),i,bar:Math
   return{ppl,counted,till,tillSum:sum(till),left:pool,leftSum:sum(pool),ecAll}}
 const plHTML2=o=>list(o).map(([d,n])=>`<div class="pl"><span class="chip${d<500?" coin":""}">${dl(d)}</span><span class="n">× ${n}</span></div>`).join("");
 const plTxt=o=>list(o).map(([d,n])=>n+" × "+dl(d)).join(" · ");
+// Mehdi 2026-12-21: je Person eine deutlich lesbare Karte (einzige Ansicht)
+let envView="a";
+const bch=d=>`<span class="bchip${d<500?" coin":""}">${dl(d)}</span>`;
+const vswHTML=()=>"";const vswOld=()=>`<div class="vsw" role="group" aria-label="Ansicht Verteilen (Entwurf)"><button data-view="a" aria-pressed="${envView==="a"}">Je Person</button><button data-view="b" aria-pressed="${envView==="b"}">Nach Schein</button><button data-view="alt" aria-pressed="${envView==="alt"}">Bisher</button></div>`;
+function envTail(P,r,done){return `${P.tillSum?`<div class="envx"><div class="lbl">Tausch mit der Kasse · ${fmt(P.tillSum)}</div><p class="hint">Die gezählten Münzen gehen nicht ganz genau auf. Aus der Kasse nehmen:</p><div class="pcs part">${plHTML2(P.till)}</div>
+      ${P.leftSum?`<p class="hint">Dafür aus der Trinkgeldkasse in die Kasse legen (${fmt(P.leftSum)}):</p><div class="pcs part">${plHTML2(P.left)}</div>`:""}</div>`:""}
+    ${done?`<button class="ghost small" id="envReset" style="align-self:flex-start">Alle Häkchen entfernen</button>`:""}`}
+// A: je Person eine Tabelle Schein | Bar | EC, große Zahlen
+function renderEnvA(box,P,r,ppl,done){
+  const cards=ppl.map(s=>{const on=S.paid.includes(s.k),nm=esc(s.name||"Person "+(s.i+1));
+    const ds=ENV.filter(d=>(s.b[d]||0)+(s.ec[d]||0)>0);
+    const rows=ds.map(d=>{const b=s.b[d]||0,c=s.ec[d]||0;return `<tr><td>${bch(d)}</td><td class="${b?"":"z"}">${b?"× "+b:"–"}</td><td class="ec ${c?"":"z"}">${c?"× "+c:"–"}</td></tr>`}).join("");
+    return `<div class="pc${on?" done":""}"><button class="eh2" data-env="${esc(s.k)}" aria-pressed="${on}" aria-label="${nm} eingepackt"><i aria-hidden="true">✓</i><span class="who"><b>${nm}</b><small>${hTxt(s.min)}${on?" · eingepackt":""}</small></span><span class="tot">${fmt(s.bar+s.card)}</span></button>
+      <table class="ptab"><thead><tr><th>Schein/Münze</th><th>Bar</th><th class="ec">EC</th></tr></thead><tbody>${rows}</tbody>
+      <tfoot><tr><td>Summe</td><td>${fmt(s.bar)}</td><td class="ec">${fmt(s.card)}</td></tr></tfoot></table>
+      ${s.xs?`<div class="hint">davon ${fmt(s.xs)} Bar per Tausch mit der Kasse, siehe unten</div>`:""}</div>`}).join("");
+  box.innerHTML=`<div class="envhead"><h2><i class="nb">6</i>Verteilen</h2><span>${done===ppl.length?"Alle eingepackt":done+" von "+ppl.length+" eingepackt"}</span></div>${vswHTML()}
+    <p class="hint">Bar aus der Trinkgeldkasse, <span style="color:var(--accent)">EC</span> aus dem Geld von Schritt 1. Name antippen, wenn der Umschlag zu ist.</p>
+    <div class="envs">${cards}</div>${envTail(P,r,done)}`}
+// B: nach Schein austeilen. EC-Geld und Trinkgeldkasse zusammenlegen, dann Stapel für Stapel verteilen.
+function renderEnvB(box,P,r,ppl,done){
+  const tot=s=>{const o={};ENV.forEach(d=>{const n=(s.b[d]||0)+(s.ec[d]||0);if(n)o[d]=n});return o};
+  const T=ppl.map(tot),ds=ENV.filter(d=>T.some(o=>o[d]));
+  const head=ppl.map(s=>{const on=S.paid.includes(s.k);return `<th><button class="${on?"on":""}" data-env="${esc(s.k)}" aria-pressed="${on}"><b>${esc(s.name||"Person "+(s.i+1))}</b><small>${on?"✓ zu":fmt(s.bar+s.card)}</small></button></th>`}).join("");
+  const rows=ds.map(d=>{const all=T.reduce((a,o)=>a+(o[d]||0),0);return `<tr><td>${bch(d)}<span class="sum" style="text-align:left">${all} Stück</span></td>${ppl.map((s,j)=>{const n=T[j][d]||0,off=S.paid.includes(s.k);return `<td class="${n?"":"z"}${off?" off":""}">${n||"–"}</td>`}).join("")}</tr>`}).join("");
+  box.innerHTML=`<div class="envhead"><h2><i class="nb">6</i>Verteilen</h2><span>${done===ppl.length?"Alle eingepackt":done+" von "+ppl.length+" eingepackt"}</span></div>${vswHTML()}
+    <p class="mxNote">EC-Geld aus Schritt 1 und Trinkgeldkasse auf einen Haufen. Dann Zeile für Zeile austeilen: Stapel nehmen, jedem die Zahl unter seinem Namen geben.${P.tillSum?" Vorher den Tausch mit der Kasse (ganz unten) machen.":""}</p>
+    <table class="mx"><thead><tr><th></th>${head}</tr></thead><tbody>${rows}</tbody>
+    <tfoot><tr><td>Bar<br>EC</td>${ppl.map(s=>`<td>${fmt(s.bar).replace(" €","")}<br><span style="color:var(--accent)">${fmt(s.card).replace(" €","")}</span></td>`).join("")}</tr></tfoot></table>
+    <p class="hint">Name oben antippen, wenn der Umschlag zu ist.</p>${envTail(P,r,done)}`}
 function renderEnv(r){const box=$("envBox");if(!Array.isArray(S.paid))S.paid=[];const P=envPlan(r),ppl=P.ppl;
+  if(ppl.length&&r.tipTotal>0&&envView!=="alt"){const sp=$("ecSplit"),ecT=r.tipCard>0?plTxt(P.ecAll):"";sp.hidden=!ecT;if(ecT)sp.innerHTML="Passend für die Umschläge: <b>"+esc(ecT)+"</b>";
+    const done=ppl.filter(s=>S.paid.includes(s.k)).length;return envView==="b"?renderEnvB(box,P,r,ppl,done):renderEnvA(box,P,r,ppl,done)}
   const sp=$("ecSplit"),ecT=r.tipCard>0&&ppl.length?plTxt(P.ecAll):"";sp.hidden=!ecT;if(ecT)sp.innerHTML="Passend für die Umschläge: <b>"+esc(ecT)+"</b>";
-  if(!ppl.length||r.tipTotal<=0){box.innerHTML=`<h2>3 · Verteilen</h2><p class="hint">${ppl.length?"Noch kein Trinkgeld eingetragen.":"Erst oben eintragen, wer wie lange gearbeitet hat."}</p>`;return}
+  if(!ppl.length||r.tipTotal<=0){box.innerHTML=`<h2><i class="nb">6</i>Verteilen</h2><p class="hint">${ppl.length?"Noch kein Trinkgeld eingetragen.":"Erst oben eintragen, wer wie lange gearbeitet hat."}</p>`;return}
   const done=ppl.filter(s=>S.paid.includes(s.k)).length;
   const part=(cls,t,src,amt,o,extra)=>`<div class="part ${cls}"><div class="ph"><span>${t}<small>${src}</small></span><b>${fmt(amt)}</b></div>${amt>0?`<div class="pcs">${plHTML2(o)}</div>`:`<div class="none">nichts</div>`}${extra||""}</div>`;
   const rows=ppl.map(s=>{const on=S.paid.includes(s.k),nm=esc(s.name||"Person "+(s.i+1));
     return `<div class="env2${on?" done":""}"><button class="eh2" data-env="${esc(s.k)}" aria-pressed="${on}" aria-label="${nm} eingepackt"><i aria-hidden="true">✓</i><span class="who"><b>${nm}</b><small>${hTxt(s.min)}${on?" · eingepackt":""}</small></span><span class="tot">${fmt(s.bar+s.card)}</span></button>
       ${on?`<div class="dn2">Bar ${fmt(s.bar)} · EC ${fmt(s.card)}</div>`:`<div class="parts">${part("bar","Bar",P.counted?"aus Trinkgeldkasse":"Trinkgeldkasse (Summe)",s.bar,s.b,s.xs?`<div class="xt">davon ${fmt(s.xs)} per Tausch mit der Kasse, siehe unten</div>`:"")}${part("ec","EC","vom EC-Geld",s.card,s.ec)}</div>`}</div>`}).join("");
-  box.innerHTML=`<div class="envhead"><h2>3 · Verteilen</h2><span>${done===ppl.length?"Alle eingepackt":done+" von "+ppl.length+" eingepackt"}</span></div>
-    <p class="hint" style="margin-top:-8px">Bar und EC getrennt je Person. Bar kommt genau aus den gezählten Scheinen und Münzen der Trinkgeldkasse${P.counted?"":" (hier nur als Summe erfasst, daher übliche Stückelung; für genaue Aufteilung oben „Zählen“ wählen)"}, EC aus dem Geld, das am Anfang aus der Kasse genommen wurde. Person antippen, wenn der Umschlag fertig ist.</p>
-    <div class="envs">${rows}</div>
+  box.innerHTML=`<div class="envhead"><h2><i class="nb">6</i>Verteilen</h2><span>${done===ppl.length?"Alle eingepackt":done+" von "+ppl.length+" eingepackt"}</span></div>
+    <p class="hint">Bar aus der Trinkgeldkasse${P.counted?"":" (nur Summe erfasst, daher übliche Stückelung)"}, EC aus dem Geld von Schritt 1. Antippen, wenn der Umschlag fertig ist.</p>
+    ${vswHTML()}<div class="envs">${rows}</div>
     ${P.tillSum?`<div class="envx"><div class="lbl">Tausch mit der Kasse · ${fmt(P.tillSum)}</div><p class="hint">Die gezählten Münzen gehen nicht ganz genau auf. Aus der Kasse nehmen:</p><div class="pcs part">${plHTML2(P.till)}</div>
       ${P.leftSum?`<p class="hint">Dafür aus der Trinkgeldkasse in die Kasse legen (${fmt(P.leftSum)}):</p><div class="pcs part">${plHTML2(P.left)}</div>`:""}</div>`:""}
     ${r.tipCard>0?`<div class="envx"><div class="lbl">EC zusammen · ${fmt(r.tipCard)}</div><p class="hint">Am besten so aus der Kasse nehmen: ${esc(plTxt(P.ecAll))}</p></div>`:""}
     ${done?`<button class="ghost small" id="envReset" style="align-self:flex-start">Alle Häkchen entfernen</button>`:""}`}
-$("envBox").addEventListener("click",e=>{if(e.target.closest("#envReset")){S.paid=[];update();toast("Häkchen entfernt. Beträge und Eingaben bleiben.");return}
+$("envBox").addEventListener("click",e=>{const vb=e.target.closest("[data-view]");if(vb){envView=vb.dataset.view;store.set("kasse.envView",envView);update();return}if(e.target.closest("#envReset")){S.paid=[];update();toast("Häkchen entfernt. Beträge und Eingaben bleiben.");return}
   const b=e.target.closest("[data-env]");if(!b)return;const k=b.dataset.env,was=S.paid.includes(k);S.paid=was?S.paid.filter(x=>x!==k):[...S.paid,k];update()});
 
 // Nachfrage-Blatt (statt zweimal tippen)
@@ -615,12 +798,48 @@ function show(p,keepScroll){if(!PAGES.includes(p))p="abrechnung";
   store.set("kasse.page",p);if(p==="verlauf")renderHist();if(!keepScroll)window.scrollTo(0,0)}
 document.querySelector(".tabbar").addEventListener("click",e=>{const t=e.target.closest(".tab");if(t)show(t.dataset.page)});
 document.addEventListener("click",e=>{const a=e.target.closest("[data-go]");if(!a)return;e.preventDefault();const el=$(a.dataset.go);if(!el)return;
-  const pg=el.closest(".page");if(pg&&pg.hidden)show(pg.id.slice(2),true);
+  const pg=el.closest(".page");if(pg&&pg.hidden)show(pg.id.slice(2),true);const dt=el.closest("details");if(dt)dt.open=true;
   setTimeout(()=>{el.scrollIntoView({block:"center",behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"});if(el.tagName==="INPUT")setTimeout(()=>el.focus({preventScroll:true}),300)},30)});
 
 function toast(t){document.querySelectorAll(".page:not([hidden]) .toast").forEach(el=>{el.textContent=t;clearTimeout(el._t);el._t=setTimeout(()=>el.textContent="",3500)})}
 function copy(L,fb){const txt=bonText(L),f=$(fb);const fall=()=>{f.hidden=false;f.value=txt;f.focus();f.select();toast("Text markiert, jetzt kopieren.")};
   try{navigator.clipboard.writeText(txt).then(()=>{f.hidden=true;toast("Kopiert.")},fall)}catch(e){fall()}}
+$("goTip").onclick=()=>show("trinkgeld");
+// Komma automatisch (wie am Kartenterminal): 3850 -> 38,50. Wer selbst ein Komma tippt, bekommt es so, wie getippt.
+const centFmt=c=>Math.floor(c/100)+","+String(c%100).padStart(2,"0");
+document.addEventListener("input",e=>{const t=e.target;if(!t.dataset||!t.dataset.cent)return;let v=t.value;
+  if(!v.trim()){t.dataset.auto="";return}
+  if((e.data||"").length>1&&/[,.]/.test(e.data)){t.dataset.auto="";return} // eingefügter Betrag mit Komma bleibt, wie er ist
+  if((e.data===","||e.data===".")&&t.dataset.auto){const raw0=v.replace(/[,.]$/,"").replace(/\D/g,"").replace(/^0+/,"");t.value=(raw0||"0")+",";t.dataset.auto="";return}
+  if(/[,.]/.test(v)&&!t.dataset.auto)return; // selbst getipptes Komma bleibt
+  const raw=v.replace(/\D/g,"").slice(-9),c=+raw;
+  if(!raw||(c===0&&/^delete/.test(e.inputType||""))){t.value="";t.dataset.auto="";return}
+  t.value=centFmt(c);t.dataset.auto="1"},true);
+const selAll=t=>{try{t.setSelectionRange(0,t.value.length)}catch(z){try{t.select()}catch(y){}}};
+document.addEventListener("focusin",e=>{const t=e.target;if(t.dataset&&t.dataset.cent){t.dataset.auto=/^\d+,\d\d$/.test(t.value)?"1":"";selAll(t)}
+  else if(t.classList&&t.classList.contains("cnt"))selAll(t)});
+// iPhone hebt die Markierung beim Antippen manchmal wieder auf: nach dem Loslassen nochmal markieren
+document.addEventListener("pointerup",e=>{const t=e.target;if(t.tagName==="INPUT"&&(t.dataset.cent||t.classList.contains("cnt"))&&document.activeElement===t&&!t._sel){t._sel=1;const v0=t.value;setTimeout(()=>{if(t.value===v0&&document.activeElement===t)selAll(t)},0)}});
+document.addEventListener("focusout",e=>{if(e.target)e.target._sel=0});
+// Weiter-Knopf schwebt über der Tastatur (das iPhone-Zahlenfeld hat keine Enter-Taste)
+const nk=$("nextKey"),vv=window.visualViewport;
+const fields=pg=>[...pg.querySelectorAll("input:not([type=date])")].filter(x=>x.offsetParent);
+function nextField(cur){const pg=cur.closest(".page");if(!pg)return;const all=fields(pg),i=all.indexOf(cur),nx=all[i+1];
+  if(nx){nx.focus({preventScroll:true});nx.scrollIntoView({block:"center",behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"})}else cur.blur()}
+// nur zeigen, wenn die Bildschirmtastatur offen ist (sichtbarer Bereich deutlich kleiner); sonst reicht Enter
+const kbOpen=()=>!!vv&&vv.height<innerHeight-120;
+function placeNk(){const a=document.activeElement,want=!!(a&&a.tagName==="INPUT"&&a.type!=="date"&&a.closest("#p-abrechnung,#p-trinkgeld"))&&kbOpen();nk.hidden=!want;if(!want)return;nk.style.top=(vv.height+vv.offsetTop-56)+"px"}
+document.addEventListener("focusin",e=>{const t=e.target;if(t.tagName!=="INPUT"||t.type==="date"||!t.closest("#p-abrechnung,#p-trinkgeld")){nk.hidden=true;return}
+  const all=fields(t.closest(".page"));nk.textContent=all.indexOf(t)<all.length-1?"Weiter ›":"Fertig";placeNk();setTimeout(placeNk,350)});
+document.addEventListener("focusout",()=>setTimeout(()=>{const a=document.activeElement;if(!a||a.tagName!=="INPUT")nk.hidden=true},120));
+if(vv){vv.addEventListener("resize",placeNk);vv.addEventListener("scroll",placeNk)}
+nk.addEventListener("pointerdown",e=>e.preventDefault());nk.addEventListener("mousedown",e=>e.preventDefault());
+nk.addEventListener("click",()=>{const a=document.activeElement;if(a&&a.tagName==="INPUT"){nextField(a);setTimeout(placeNk,350)}else nk.hidden=true});
+// laden-v69: Weiter auf der Tastatur springt ins nächste Feld derselben Seite
+document.querySelectorAll("#p-abrechnung input:not([type=date]),#p-trinkgeld input").forEach(i=>i.setAttribute("enterkeyhint","next"));
+document.addEventListener("keydown",e=>{if(e.key!=="Enter"||e.target.tagName!=="INPUT"||e.target.type==="date")return;const pg=e.target.closest(".page");if(!pg)return;
+  const all=[...pg.querySelectorAll("input:not([type=date])")].filter(x=>x.offsetParent),i=all.indexOf(e.target);if(i<0)return;e.preventDefault();
+  nextField(e.target)});
 $("copyA").onclick=()=>copy(LA,"fbA");$("copyT").onclick=()=>copy(LT,"fbT");
 
 function doSave(force,after,quiet){
