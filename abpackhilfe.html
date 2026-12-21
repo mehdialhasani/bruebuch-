@@ -466,6 +466,37 @@ details.fk[open]>summary::after{transform:rotate(-90deg)}
 .gas{height:5px;border-radius:3px;background:var(--grid);overflow:hidden;margin-top:4px}.gas i{display:block;height:100%;background:var(--good)}
 .ebe{font-size:13px;color:var(--muted)}
 .rgl .r em{font-style:normal;display:inline-block;min-width:3.6em;text-align:right}
+/* ---------- laden-v71: Lager-Übersicht (Kacheln wie in der Simulation) und Bereiche ---------- */
+.tg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+:root{--t1a:#EBD6BC;--t1b:#D7AE84;--t2a:#ECE1CC;--t2b:#CDB38C;--t3a:#EFD3C0;--t3b:#C98E6B;--t4a:#E3E8D9;--t4b:#BCC8AC;--t5a:#DFE4E2;--t5b:#AEBCB8;--t6a:#E9E4D3;--t6b:#C9BC93;--tsh:rgba(60,40,25,.13)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--t1a:#5A412E;--t1b:#3B2A1E;--t2a:#4C4030;--t2b:#251D15;--t3a:#5B3A2A;--t3b:#2A1A12;--t4a:#39402F;--t4b:#1F241A;--t5a:#33403D;--t5b:#171E1C;--t6a:#4A4431;--t6b:#211D13;--tsh:rgba(0,0,0,.5)}}
+:root[data-theme="dark"]{--t1a:#5A412E;--t1b:#3B2A1E;--t2a:#4C4030;--t2b:#251D15;--t3a:#5B3A2A;--t3b:#2A1A12;--t4a:#39402F;--t4b:#1F241A;--t5a:#33403D;--t5b:#171E1C;--t6a:#4A4431;--t6b:#211D13;--tsh:rgba(0,0,0,.5)}
+.tl{all:unset;box-sizing:border-box;position:relative;cursor:pointer;background:var(--paper);border:1px solid var(--line);border-radius:20px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 1px 1px rgba(0,0,0,.03),0 12px 30px var(--tsh);-webkit-tap-highlight-color:transparent;transition:transform .18s cubic-bezier(.3,.7,.4,1)}
+.tl:active{transform:scale(.975)}.tl:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.tl .art{display:block;width:100%;height:70px;flex:none}
+.tl .mt{flex:1;padding:7px 11px 10px 12px;display:flex;flex-direction:column;gap:1px}
+.tl .mt h3{margin:0;font-weight:700;font-size:15.5px;line-height:1.2;color:var(--ink)}
+.tl .mt p{margin:0;font-size:12.5px;line-height:1.3;color:var(--muted)}.tl .mt p b{color:var(--accent);font-weight:600}
+.tl .bd{position:absolute;top:6px;right:6px;min-width:24px;height:24px;padding:0 7px;border-radius:99px;background:var(--accent);color:var(--paper);font-weight:700;font-size:13px;line-height:24px;text-align:center;box-shadow:0 2px 8px var(--tsh)}
+.tl.wk{grid-column:1/-1;flex-direction:row;align-items:center;gap:12px;padding:12px 14px;border-radius:22px}
+.tl.wk .ico{flex:none;width:34px;height:34px;border-radius:11px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center}.tl.wk .ico svg{width:20px;height:20px}
+.tl.wk .mt{padding:0;flex:1}.tl.wk .bd{position:static;box-shadow:none}
+.tl.wk.w .ico{background:var(--warn-soft);color:var(--warn)}.tl.wk.w .bd{background:var(--warn)}
+.tl.mini{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:16px;box-shadow:none}
+.tl.mini span{font-size:14px;font-weight:600}.tl.mini small{color:var(--muted);font-size:13px}
+@media (prefers-reduced-motion:reduce){.tl{transition:none}.tl:active{transform:none}}
+.ebmore>summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:15px;padding:6px 2px;list-style:none}
+.ebmore>summary::-webkit-details-marker{display:none}.ebmore>summary::before{content:"› ";}.ebmore[open]>summary::before{content:"▾ "}
+.ebmore[open]{display:flex;flex-direction:column;gap:14px}
+/* Bereiche: jeder zeigt nur seine Karten. Versteckt ist nur die Anzeige, gespeichert wird wie bisher. */
+body[data-area=cmp] #pgW>:is(#missC,#roastC,#fkD,#chC),
+body[data-area=roast] #pgW>:is(#missC,#roastC,#cmpC,#chC),
+body[data-area=ch] #pgW>:is(#missC,#roastC,#cmpC,#fkD),
+body[data-area=roast] #fkD>summary,body[data-area=roast] #fkD>p.hint:first-of-type,
+body[data-area=pack] #pgS>:is(#lst,#ebC,#ebMore,#msg),
+body[data-area=eig] #pgS>:is(#lst,#rSum),body[data-area=eig] #ebC .ebg[data-sid=m2],
+body[data-area=m2] #pgS>:is(#lst,#rSum,#ebMore),body[data-area=m2] #ebC .ebg:not([data-sid=m2]),body[data-area=m2] #ebC>p.hint,body[data-area=m2] #ebC>.hrow{display:none!important}
+body[data-area=roast] #fkD{border:0;background:none;box-shadow:none;padding:0}
 </style>
 </head><body>
 <script>
@@ -707,8 +738,15 @@ window.CROP = (() => {
 })();
 </script>
 
-<div class="wrap" id="pgW">
-  <div><h1>Abpacken</h1><p class="sub" id="wSub"></p></div>
+<!-- laden-v71: Lager-Übersicht mit Kacheln (aus der Simulation), jede Kachel öffnet einen Bereich mit den echten Karten -->
+<div class="wrap" id="pgL">
+  <div><h1>Lager</h1><p class="sub" id="lSub">Was geröstet, abgepackt und im Haus ist</p></div>
+  <div class="tg" id="lTiles"></div>
+</div>
+
+<div class="wrap" id="pgW" hidden>
+  <button type="button" class="mback" data-lback="1"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Lager</button>
+    <div><h1>Abpacken</h1><p class="sub" id="wSub"></p></div>
   <div class="card" id="missC"></div>
   <div class="card roast" id="roastC" hidden></div>
   <div class="card" id="cmpC" hidden></div>
@@ -725,7 +763,8 @@ window.CROP = (() => {
 </div>
 
 <div class="wrap" id="pgR" hidden>
-  <div><h1>Zählen</h1><p class="sub">Einmal pro Woche · hier wird der Bestand korrigiert</p></div>
+  <button type="button" class="mback" data-lback="1"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Lager</button>
+    <div><h1>Zählen</h1><p class="sub">Einmal pro Woche · hier wird der Bestand korrigiert</p></div>
   <div id="ckR" hidden></div>
   <div class="card"><div class="hrow"><h2>Regal je Sorte</h2><span class="hint">antippen zum Zählen</span></div><div class="rl" id="rl"></div></div>
   <p class="msg" id="rmsg" role="status"></p>
@@ -746,10 +785,12 @@ window.CROP = (() => {
 </div>
 
 <div class="wrap" id="pgS" hidden>
-  <div><h1>Bestand</h1><p class="sub">Wo dein gerösteter Kaffee gerade ist</p></div>
+  <button type="button" class="mback" data-lback="1"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Lager</button>
+    <div><h1>Bestand</h1><p class="sub">Wo dein gerösteter Kaffee gerade ist</p></div>
   <div id="lst"></div>
   <div class="card" id="ebC"></div>
   <div class="card" id="rSum"></div>
+  <details id="ebMore" class="ebmore"><summary>Kisten, Tonnen und Eigenbedarf-Verlauf</summary>
   <div class="card">
     <div class="hrow"><h2>Kisten und Tonnen</h2></div>
     <p class="hint" style="margin-top:-6px">Kreis = Tage seit dem Rösten, grün ab 2 Wochen. Balken = wie lange es reicht.</p>
@@ -764,10 +805,11 @@ window.CROP = (() => {
     <div id="eTab"></div>
     <p class="hint">Eigenbedarf entsteht aus dem Stand: Was seit dem letzten Stand weniger geworden ist und nicht in Tüten abgefüllt wurde, ist verbraucht. Leere Tonnen und direkt gebuchter Eigenbedarf zählen dazu.</p>
   </div>
+  </details>
 </div>
 
 <div class="wrap" id="pgK" hidden>
-  <button type="button" class="mback" data-mback="1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>Mehr</button>
+  <button type="button" class="mback" data-mback="1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>Lager</button>
   <div><h1>Sortiment</h1><p class="sub">Ein Profil pro Kaffee · daraus kennt die App alle Sorten</p></div>
   <div id="kSug"></div>
   <div class="card">
@@ -779,7 +821,7 @@ window.CROP = (() => {
 </div>
 
 <div class="wrap" id="pgV" hidden>
-  <button type="button" class="mback" data-mback="1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>Mehr</button>
+  <button type="button" class="mback" data-mback="1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>Lager</button>
   <div><h1>Verlauf</h1><p class="sub">Rösttage, Abpacken und Lager, neueste oben. × nimmt einen Eintrag zurück.</p></div>
   <div class="vk" id="vk"></div>
 </div>
@@ -790,7 +832,7 @@ window.CROP = (() => {
 </div>
 
 <div class="wrap" id="pgX" hidden>
-  <button type="button" class="mback" data-mback="1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>Mehr</button>
+  <button type="button" class="mback" data-mback="1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>Lager</button>
   <div><h1>Schwankungen</h1><p class="sub">Wochen-Checks: was im Regal mehr oder weniger war als laut App</p></div>
   <div id="xB"></div>
 </div>
@@ -798,10 +840,7 @@ window.CROP = (() => {
 <div id="undo" class="undo" role="status" hidden><span></span><button type="button">Rückgängig</button></div>
 <nav class="lgx" aria-label="Bereiche"><div class="in" role="tablist">
   <button type="button" class="lgx-home" onclick="if(!window.lgxHomeOk||lgxHomeOk())location.href='./'" aria-label="Start: zur Übersicht"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5 5.5 4h13L20 9.5"/><path d="M4 9.5c0 1.4 1.1 2.5 2.7 2.5s2.6-1.1 2.6-2.5c0 1.4 1.2 2.5 2.7 2.5s2.7-1.1 2.7-2.5c0 1.4 1.1 2.5 2.6 2.5S20 10.9 20 9.5"/><path d="M5.5 12v8h13v-8"/><path d="M10 20v-4.5h4V20"/></svg>Start</button>
-  <button role="tab" data-pg="W" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8h12l-1 12H7z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>Abpacken</button>
-  <button role="tab" data-pg="S" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18M3 12h18M3 19h18"/><path d="M6 5v14M18 5v14"/><path d="M9 9h4v3H9zM12 16h4v3h-4z"/></svg>Bestand</button>
-  <button role="tab" data-pg="R" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18M3 12h18M4 4v16M20 4v16"/><path d="M7 12V8h3v4M13 12V7h3v5M7 20v-4h4v4"/></svg>Zählen</button>
-  <button role="tab" data-pg="M" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/></svg>Mehr</button>
+  <button role="tab" data-pg="L" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/></svg>Lager</button>
 </div></nav>
 <script>
 /* ---------- Glasleiste unten wie im Brühbuch/Atlas v139: Linse gleitet federnd, ziehbar, Schimmer ---------- */
@@ -1162,12 +1201,54 @@ $("vk").addEventListener("click",e=>{
   const ly=e.target.closest("[data-ldelyes]");if(ly){undoLog(ly.dataset.ldelyes);askL=null;renderV();render()}
 });
 // laden-v51: Sortiment, Verlauf und Schwankungen liegen unter „Mehr“
-const PGS=["W","R","S","K","V","M","X"],UNDERM=["K","V","X"];
-function goPg(p){page=p;const sel=UNDERM.includes(p)?"M":p;
-  document.querySelectorAll("nav [data-pg]").forEach(x=>x.setAttribute("aria-selected",x.dataset.pg===sel));PGS.forEach(q=>$("pg"+q).hidden=page!==q);$("pgC").hidden=true;CK=null;scrollTo(0,0);
-  if(page==="V")renderV();else if(page==="W")renderW();else if(page==="R")renderR();else if(page==="K")renderK();else if(page==="M")renderM();else if(page==="X")renderX();else render()}
-document.querySelector("nav").addEventListener("click",e=>{const b=e.target.closest("[data-pg]");if(!b)return;goPg(b.dataset.pg)});
-document.addEventListener("click",e=>{if(e.target.closest("[data-mback]"))goPg("M");const t=e.target.closest("[data-mgo]");if(t)goPg(t.dataset.mgo)});
+const PGS=["L","W","R","S","K","V","M","X"];
+function goPg(p){page=p;
+  document.querySelectorAll("nav [data-pg]").forEach(x=>x.setAttribute("aria-selected","true"));PGS.forEach(q=>$("pg"+q).hidden=page!==q);$("pgC").hidden=true;CK=null;scrollTo(0,0);
+  if(page==="L")renderL();else if(page==="V")renderV();else if(page==="W")renderW();else if(page==="R")renderR();else if(page==="K")renderK();else if(page==="M")renderM();else if(page==="X")renderX();else render()}
+document.querySelector("nav").addEventListener("click",e=>{const b=e.target.closest("[data-pg]");if(!b)return;lBack()});
+document.addEventListener("click",e=>{if(e.target.closest("[data-mback],[data-lback]")){lBack();return}const t=e.target.closest("[data-lgo]");if(t){goArea(t.dataset.lgo);return}const m=e.target.closest("[data-mgo]");if(m)goPg(m.dataset.mgo)});
+/* ---------- laden-v71: Lager-Übersicht (Kacheln) und Bereiche. Nur die Oberfläche ist neu: jeder Bereich zeigt die bisherigen Karten
+   mit ihrer bisherigen Speicherlogik (abpack.v1, chargen.v1, gehirn.v1). Kein Schlüssel ist neu oder umbenannt. ---------- */
+const ART={
+ roast:`<rect x="58" y="30" width="84" height="34" rx="5" fill="#9C6A43"/><path d="M58 41h84M58 52h84" stroke="#7A4E2F" stroke-width="2"/><ellipse cx="100" cy="30" rx="40" ry="9" fill="#5E3B24"/>${[[78,27],[90,24],[102,26],[114,23],[124,28],[86,31],[110,31],[96,29]].map(([x,y])=>`<ellipse cx="${x}" cy="${y}" rx="4.6" ry="3.2" fill="#7B4C2C" transform="rotate(-25 ${x} ${y})"/><path d="M${x-3} ${y+1}q3-2 6-1" stroke="#3E2616" stroke-width="1" fill="none" transform="rotate(-25 ${x} ${y})"/>`).join("")}<rect x="66" y="58" width="16" height="4" rx="2" fill="#FBF6EE" opacity=".5"/>`,
+ pack:`<path d="M66 20h34l3 46H63z" fill="#FBF6EE"/><path d="M66 20l4-6h26l4 6" fill="#E9DCC8"/><rect x="72" y="38" width="22" height="13" rx="2" fill="#fff" stroke="#C9B497"/><text x="83" y="48" font-size="8" font-weight="700" text-anchor="middle" fill="#6E4329">1 kg</text><path d="M110 32h24l2 34h-28z" fill="#F4EBDD"/><path d="M110 32l3-5h18l3 5" fill="#E3D4BD"/><rect x="114" y="44" width="16" height="11" rx="2" fill="#fff" stroke="#C9B497"/><text x="122" y="52" font-size="6.5" font-weight="700" text-anchor="middle" fill="#6E4329">250</text>`,
+ ch:[[52,14],[88,14],[124,14],[52,42],[88,42],[124,42]].map(([x,y],i)=>`<rect x="${x}" y="${y}" width="30" height="22" rx="4" fill="#FBF6EE" opacity="${i===4?1:.85}" ${i===4?'stroke="#8A5A3B" stroke-width="2"':""}/><rect x="${x+4}" y="${y+5}" width="14" height="3" rx="1.5" fill="#8A5A3B"/><rect x="${x+4}" y="${y+12}" width="20" height="2.5" rx="1.2" fill="#C9B497"/>`).join(""),
+ eig:`<rect x="76" y="20" width="40" height="46" rx="6" fill="#5F6E52"/><rect x="72" y="14" width="48" height="9" rx="4" fill="#4A573F"/><rect x="90" y="10" width="12" height="5" rx="2" fill="#4A573F"/><path d="M80 34h32M80 50h32" stroke="#4A573F" stroke-width="2"/><rect x="84" y="38" width="24" height="9" rx="2" fill="#FBF6EE"/><text x="96" y="45" font-size="6.5" font-weight="700" text-anchor="middle" fill="#3E4A34">PANEA</text><path d="M128 46h18v8a8 8 0 0 1-8 8h-2a8 8 0 0 1-8-8z" fill="#FBF6EE"/><path d="M146 49h3a3 3 0 0 1 0 6h-3" stroke="#FBF6EE" stroke-width="2" fill="none"/><path d="M132 40q2-4 0-8M138 40q2-4 0-8" stroke="#FBF6EE" stroke-width="1.6" fill="none" opacity=".7"/>`,
+ m2:`<path d="M84 8h32l-8 20h-16z" fill="#FBF6EE" opacity=".9"/><path d="M88 12h24l-5 12h-14z" fill="#6E4329"/><rect x="82" y="28" width="36" height="30" rx="6" fill="#55625F"/><circle cx="100" cy="43" r="8" fill="#3D4745"/><circle cx="100" cy="43" r="3" fill="#FBF6EE"/><rect x="78" y="58" width="44" height="7" rx="3" fill="#3D4745"/><text x="140" y="44" font-size="20" font-weight="800" fill="#FBF6EE" opacity=".85">2</text>`,
+ check:`<rect x="76" y="10" width="48" height="58" rx="5" fill="#9C8A5E"/><rect x="80" y="16" width="40" height="50" rx="3" fill="#FBF6EE"/><rect x="90" y="7" width="20" height="8" rx="3" fill="#6E6140"/>${[26,38,50].map((y,i)=>`<path d="M85 ${y}l3 3 5-6" stroke="${i<2?"#5B7A3E":"#C9B497"}" stroke-width="2" fill="none" stroke-linecap="round"/><rect x="97" y="${y-1}" width="${i?16:19}" height="3" rx="1.5" fill="#C9B497"/>`).join("")}`};
+
+const TCOL={roast:1,pack:2,ch:3,eig:4,m2:5,check:6};
+const art=k=>`<svg class="art" viewBox="0 0 200 70" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="tg${k}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--t${TCOL[k]}a)"/><stop offset="1" stop-color="var(--t${TCOL[k]}b)"/></linearGradient></defs><rect width="200" height="70" fill="url(#tg${k})"/><circle cx="178" cy="-6" r="46" fill="#fff" opacity=".12"/>${ART[k]}</svg>`;
+const ICW='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.5"/></svg>';
+const AREAS={cmp:["W","Plan gegen Cropster","Wenn Cropster etwas anderes zeigt als dein Plan"],roast:["W","Geröstet","Was geröstet in Kisten wartet · abpacken, korrigieren, nachtragen"],ch:["W","Chargen","Jede Röstung aus Cropster: antippen und sagen, wohin sie geht"],
+  pack:["S","Abgepackt","Tüten im Regal"],eig:["S","Eigenbedarf","Was für die Mühlen markiert ist"],m2:["S","Mühle 2","Was drin ist und was als Nächstes kommt"],check:["R","Zählen","Einmal pro Woche · hier wird der Bestand korrigiert"],
+  log:["V","Verlauf","Rösttage, Abpacken und Lager, neueste oben. × nimmt einen Eintrag zurück."],sort:["K","Sortiment","Ein Profil pro Kaffee · daraus kennt die App alle Sorten"],x:["X","Schwankungen","Wochen-Checks: was im Regal mehr oder weniger war als laut App"]};
+let AREA=null;
+function setHead(){if(!AREA)return;const[p,t,s]=AREAS[AREA],w=$("pg"+p),h=w&&w.querySelector("h1"),sb=w&&w.querySelector(".sub");if(h)h.textContent=t;if(sb)sb.textContent=s;
+  if(AREA==="roast"){const d=$("fkD");if(d)d.open=true}}
+function goArea(a,noHist){AREA=AREAS[a]?a:null;document.body.dataset.area=AREA||"";
+  if(!noHist){try{if(AREA)history.pushState({la:1},"","#"+AREA);else history.replaceState(null,"",location.pathname+location.search)}catch(e){}}
+  goPg(AREA?AREAS[AREA][0]:"L");setHead()}
+function lBack(){if(history.state&&history.state.la){history.back();return}goArea(null)}
+addEventListener("popstate",()=>{const h=(location.hash||"").slice(1);goArea(AREAS[h]?h:null,true)});
+function renderL(){AN();let L=[];try{L=cgList()}catch(e){}
+  const lossD=WD?WD.loss:16,wkg=Object.entries(A.wait).reduce((a,[k,w])=>a+(w.roh||0)*(1-(A.loss[k]!=null?A.loss[k]:lossD)/100),0) /* wie die Liste unter Geröstet und die Start-Kachel */,bags=Object.values(A.reg).reduce((a,g)=>a+(g.p1|0)+(g.p2|0),0),opn=L.filter(x=>!x.st).length;
+  let eb={out:[]};try{eb=ebData()}catch(e){}
+  const pan=eb.out.find(g=>g.s.id==="panea"),m2=eb.out.find(g=>norm(g.s.name)==="muhle 2"),pKg=pan?pan.items.reduce((a,x)=>a+x.kg,0):0,pN=pan?pan.items.length:0;
+  let X=[];try{X=cmpData()}catch(e){}let C=null;try{C=ckLatest()}catch(e){}const due=C&&typeof ckDue==="function"&&ckDue(C);
+  const T=(v,k,sm,bd)=>`<button type="button" class="tl" data-lgo="${v}">${art(v)}${bd?`<span class="bd">${bd}</span>`:""}<span class="mt"><h3>${k}</h3><p>${sm}</p></span></button>`;
+  const m2t=m2&&m2.items.length?`<b>${esc(String(m2.items[0].so||"").split(" ")[0]||"drin")}</b>${m2.items.length>1?` · ${m2.items.length-1} warten`:""}`:"leer";
+  $("lTiles").innerHTML=(X.length?`<button type="button" class="tl wk w" data-lgo="cmp"><span class="ico">${ICW}</span><span class="mt"><h3>Plan gegen Cropster</h3><p>${X.length===1?"1 Rösttag":X.length+" Rösttage"} prüfen</p></span><span class="bd">${X.length}</span></button>`:"")+
+    T("roast","Geröstet",`<b>${f1(wkg)} kg</b> in Kisten`)+
+    T("pack","Abgepackt",`<b>${bags} Tüten</b> im Regal`)+
+    T("ch","Chargen",L.length?`<b>${opn} offen</b> von ${L.length}`:"noch keine",opn||"")+
+    T("eig","Eigenbedarf",pN?`<b>${pN} ${pN===1?"Tonne":"Tonnen"}</b> · ${f1(pKg)} kg`:"nichts markiert")+
+    T("m2","Mühle 2",m2t)+
+    T("check","Zählen",C?`Wochen-Check <b>KW ${C.kl}</b>${due?" fällig":""}`:"Regal je Sorte",due?"!":"")+
+    `<button type="button" class="tl mini" data-lgo="log"><span>Verlauf</span><small>${A.log.length} Einträge ›</small></button>`+
+    `<button type="button" class="tl mini" data-lgo="sort"><span>Sortiment</span><small>${A.sort.filter(x=>!x.aus).length} Kaffees ›</small></button>`+
+    `<button type="button" class="tl mini" data-lgo="x"><span>Schwankungen</span><small>${(A.chkH||[]).length} Wochen-Checks ›</small></button>`}
+
 // Kachel auf der Übersicht: kurzer Stand
 function kurz(){try{const L=S().list.map(s=>({s,c:calc(s.id)})),st=L.reduce((a,x)=>a+x.c.st,0),pw=L.reduce((a,x)=>a+(x.c.perWeek||0),0),n=L.reduce((a,x)=>a+x.c.n,0);
   AN();const lossD=WD?WD.loss:16,wk=Object.entries(A.wait).reduce((a,[k,w])=>a+(w.roh||0)*(1-(A.loss[k]!=null?A.loss[k]:lossD)/100),0);
@@ -1343,7 +1424,7 @@ function cgImport(){return; // laden-v54: nichts mehr automatisch einbuchen, sie
     A.log.unshift({id:uid(),n:Date.now(),d,t:"roast",key,add,txt:"Röstung aus Cropster übernommen",sub:Object.keys(add).map(n=>n.split(" ")[0]+" "+L.filter(x=>x.d===d&&x.n&&(wKey(x.n)||x.n)===n).length+"×").join(" · ")});aSave()});
   if(ch)cgSave()}
 function cgPill(x){const s=x.st?CGS[x.st.s]:null;return `<button type="button" class="ch2${s?"":" o"}"${s?` data-s="${x.st.s}" style="--cc:var(${s[1]})"`:""} data-ch="${esc(x.id)}" aria-pressed="${SEL.has(x.id)}" aria-label="${esc(x.id)} ${esc(x.n||x.cn)} ${kgT(x.e)} kg, ${s?s[0]:"offen"}">
-  <span class="no">${esc(x.id.replace(/^PR-/,""))} · ${esc(x.t)}</span><b>${esc((x.n||x.cn).split(" ")[0])}</b><span class="kg">${kgT(x.e)} kg</span><span class="cgt">${s?s[0]:x.n?"offen":"? Sorte"}</span></button>`}
+  <span class="no">${x.ph?"Nr. folgt":esc(x.id.replace(/^PR-/,""))+" · "+esc(x.t)}</span><b>${esc((x.n||x.cn).split(" ")[0])}</b><span class="kg">${kgT(x.e)} kg</span><span class="cgt">${s?s[0]:x.n?"offen":"? Sorte"}</span></button>`}
 function renderCh(){const c=$("chC"),L=cgList();if(!L.length){c.hidden=true;return}c.hidden=false;
   const open=L.filter(x=>!x.st),kgO=open.reduce((a,x)=>a+x.e,0),tot=L.reduce((a,x)=>a+x.e,0),by={};L.forEach(x=>{const k=x.st?x.st.s:"o";by[k]=(by[k]||0)+x.e});
   const seg=[["o","offen","--c-o"]].concat(Object.keys(CGS).map(k=>[k,CGS[k][0],CGS[k][1]]));
@@ -1468,7 +1549,7 @@ let EBX=false;
 function renderEB(){const c=$("ebC");if(!c)return;const{out,leer}=ebData(),m2=out.find(g=>norm(g.s.name)==="muhle 2");
   c.innerHTML=`<div class="hrow"><h2>Eigenbedarf</h2><span class="hint">nur für die Mühlen</span></div>
    <p class="hint" style="margin-top:-6px">Welche Chargen als Eigenbedarf markiert sind. Markieren unter Abpacken › Chargen. Panea: 2 Chargen = 1 Tonne.</p>
-   ${out.map(g=>{const isM=g===m2,its=g.items;return `<div class="ebg"><div class="ebh"><b>${esc(g.s.name)}</b>${g.s.id==="panea"&&its.length?`<button type="button" class="link" data-ebx="1">${EBX?"Fertig":"Korrigieren"}</button>`:""}<span>${its.length?its.length+(isM?" vorgemerkt":g.s.id==="panea"?(its.length===1?" Tonne":" Tonnen"):(its.length===1?" Charge":" Chargen"))+" · "+f1(its.reduce((a,x)=>a+x.kg,0))+" kg":"nichts markiert"}</span></div>
+   ${out.map(g=>{const isM=g===m2,its=g.items;return `<div class="ebg" data-sid="${norm(g.s.name)==="muhle 2"?"m2":esc(g.s.id)}"><div class="ebh"><b>${esc(g.s.name)}</b>${g.s.id==="panea"&&its.length?`<button type="button" class="link" data-ebx="1">${EBX?"Fertig":"Korrigieren"}</button>`:""}<span>${its.length?its.length+(isM?" vorgemerkt":g.s.id==="panea"?(its.length===1?" Tonne":" Tonnen"):(its.length===1?" Charge":" Chargen"))+" · "+f1(its.reduce((a,x)=>a+x.kg,0))+" kg":"nichts markiert"}</span></div>
      ${its.map((x,i)=>{const a=ddays(x.d,today()),first=isM&&i===0;return `<div class="ebi${first?" now":""}"><span class="n">${isM?i+1:"✓"}</span><span class="t"><b>${esc(x.lab)}</b>${x.so?` · ${esc(x.so)}`:""}<small>${isM?(first?"in der Mühle · ":"vorgemerkt · "):""}${kgT(x.kg)} kg · geröstet ${esc(dFmt(x.d))} (${a} ${a===1?"Tag":"Tage"})</small>
        ${isM&&!first?`<span class="gas"><i style="width:${Math.min(100,a/GAS*100)}%"></i></span><small>${a>=GAS?"ausgegast":"ausgegast in "+(GAS-a)+(GAS-a===1?" Tag":" Tagen")}</small>`:""}</span>
        ${isM&&i>0?`<button type="button" data-ebup="${esc(x.id)}" aria-label="nach vorne"${i===1?" disabled":""}>↑</button>`:""}${x.kind==="ton"&&EBX?`<button type="button" data-ebdel="${esc(x.id)}">Löschen</button>`:!isM||first?`<button type="button" data-ebleer="${x.kind}:${esc(x.id)}">Leer</button>`:""}</div>`}).join("")}
@@ -1648,7 +1729,7 @@ function renderR(){AN();ckBanner("ckR");const act=new Set(A.sort.filter(x=>!x.au
   const t1=names.reduce((a,n)=>a+((A.reg[n]||{}).p1|0),0),t2=names.reduce((a,n)=>a+((A.reg[n]||{}).p2|0),0);
   $("rSum").innerHTML=`<div class="hrow"><h2>Regal</h2><span class="hint">Tüten · 250 g / 1 kg</span></div><div class="miss"><div class="big"><b>${f1(t1+t2*.25)}</b><span>kg abgepackt</span></div><div><b>${t2}</b><span>× 250 g</span></div><div><b>${t1}</b><span>× 1 kg</span></div></div>
    <div class="fl rgl">${names.filter(n=>((A.reg[n]||{}).p1|0)+((A.reg[n]||{}).p2|0)>0).map(n=>`<div class="r"><b>${esc(n)}</b><span><em>${(A.reg[n].p2|0)||"–"}</em><em>${(A.reg[n].p1|0)||"–"}</em></span></div>`).join("")}</div>`;
-  const NR=window.CROP?CROP.nextRoast():null,LE={};names.forEach(n=>{LE[n]=leerAm(n,NR)});
+  const NR=null,LE={}; /* laden-v71: Reichweite aus der Prognose entfernt (Mehdi) */
   const crit=names.filter(n=>LE[n]&&LE[n].w);
   if(NR&&window.CROP)$("rSum").innerHTML+=crit.length?`<p class="rwarn"><b>Vor dem nächsten Rösttag (${esc(dFmt(iso(NR)))}) leer:</b> ${crit.map(n=>esc(n.split(" ")[0])+" "+esc(LE[n].t)).join(" · ")}</p>`:`<p class="rok">✓ Alles reicht bis zum nächsten Rösttag (${esc(dFmt(iso(NR)))})</p>`;
   $("rl").innerHTML=names.length?names.map(n=>{const g=A.reg[n]||{p1:0,p2:0},o=rOpen===n;
@@ -1708,7 +1789,7 @@ function ckBanner(id){const el=$(id);if(!el)return;const L=ckLatest();AN();
   if(id==="ckR"&&A.chk){el.className="ck-l";el.hidden=false;el.innerHTML=`<span class="hint">Letzter Wochen-Check: KW ${kL(A.chk.w,A.chk.y)} am ${esc(dFmt(A.chk.d))}</span><button type="button" class="lk" data-ckgo="1">Nochmal zählen</button>`;return}
   if(id==="ckR"&&L){el.className="ck-l";el.hidden=false;el.innerHTML=`<button type="button" class="lk" data-ckgo="1">Wochen-Check machen</button>`;return}
   el.hidden=true;el.innerHTML=""}
-function ckShow(on){["W","R","S","K","V","M","X"].forEach(p=>$("pg"+p).hidden=on||page!==p);$("pgC").hidden=!on;scrollTo(0,0)}
+function ckShow(on){["L","W","R","S","K","V","M","X"].forEach(p=>$("pg"+p).hidden=on||page!==p);$("pgC").hidden=!on;scrollTo(0,0)}
 function ckStart(){CK=ckBuild();if(!CK){$("rmsg").textContent="Erst in Zahlen einen Wochenbericht laden.";return}ckOpen=null;page="R";
   document.querySelectorAll("nav [data-pg]").forEach(x=>x.setAttribute("aria-selected",x.dataset.pg==="R"));ckShow(true);renderC()}
 function ckTag(r){const d1=r.ist.p2-r.soll.p2,d2=r.ist.p1-r.soll.p1;if(!d1&&!d2)return`<span class="ckt ok">stimmt</span>`;
@@ -1846,7 +1927,7 @@ function uDo(){const pre=UND.pop();if(!pre)return;
   const g=gLoad();g.silos=JSON.parse(pre.g)||undefined;if(!g.silos)delete g.silos;gSave(g);
   A=rLoad(AK);if(!A||typeof A!=="object")A={v:1};G=gLoad();
   CA=null;KO=null;RI=null;rOpen=null;if(CK){CK=null;ckShow(false)}askL=null;askDel=null;PS={};RC={};CH=null;mode=null;KD=null;kOpen=null;
-  render();if(page==="W")renderW();else if(page==="R")renderR();else if(page==="K")renderK();else if(page==="V")renderV();else if(page==="M")renderM();else if(page==="X")renderX();
+  render();if(page==="L")renderL();else if(page==="W")renderW();else if(page==="R")renderR();else if(page==="K")renderK();else if(page==="V")renderV();else if(page==="M")renderM();else if(page==="X")renderX();
   uShow(UND.length?"Zurückgenommen. Noch einen Schritt?":"Zurückgenommen.")}
 document.addEventListener("click",uBefore,true);document.addEventListener("submit",uBefore,true);document.addEventListener("change",uBefore,true);
 $("undo").querySelector("button").addEventListener("click",uDo);
@@ -1856,8 +1937,9 @@ try{etiMig()}catch(e){}try{etiMig2()}catch(e){}
 // einmalig (laden-v35): Planadas-Varietät von Mehdi nachgereicht, nur wenn das Feld leer ist
 try{AN();if(!A.etiMig3){A.etiMig3=1;A.sort.forEach(x=>{if(norm(x.name).includes("planadas")&&!x.vari)x.vari="Typica, Caturra"});aSave()}}catch(e){}
 render();renderW();
+goArea(AREAS[(location.hash||"").slice(1)]?(location.hash||"").slice(1):null,true);
 // laden-v41: aus der Röstwoche (abpackhilfe.html#check) direkt in den Wochen-Check
-if(location.hash==="#check"){try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}FROMR=true;try{ckStart()}catch(e){}}
+if(location.hash==="#check"){try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}FROMR=true;AREA="check";document.body.dataset.area="check";try{ckStart()}catch(e){}}
 })();
 </script>
 
