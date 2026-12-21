@@ -497,6 +497,22 @@ body[data-area=pack] #pgS>:is(#lst,#ebC,#ebMore,#msg),
 body[data-area=eig] #pgS>:is(#lst,#rSum),body[data-area=eig] #ebC .ebg[data-sid=m2],
 body[data-area=m2] #pgS>:is(#lst,#rSum,#ebMore),body[data-area=m2] #ebC .ebg:not([data-sid=m2]),body[data-area=m2] #ebC>p.hint,body[data-area=m2] #ebC>.hrow{display:none!important}
 body[data-area=roast] #fkD{border:0;background:none;box-shadow:none;padding:0}
+/* laden-v72: Bereiche im Look der Simulation */
+#chN,#eigN,#m2N{display:none}
+body[data-area=ch] #chN,body[data-area=eig] #eigN,body[data-area=m2] #m2N{display:flex}
+body[data-area=ch] #chC,body[data-area=eig] #ebC,body[data-area=m2] #ebC{display:none!important}
+.zg{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px}
+.zg .ch2.on{outline:2px solid var(--accent);outline-offset:1px}
+.zp{grid-column:1/-1;background:var(--bg);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px;margin:2px 0 6px}
+.zp .hd{display:flex;justify-content:space-between;gap:8px;align-items:baseline;font-size:14px}.zp .hd b{font-size:15px}
+.zp .cgbtns{grid-template-columns:repeat(2,minmax(0,1fr))}.zp .cgbtns small{font-weight:500;color:var(--muted)}
+.zl{display:flex;flex-direction:column}
+.zr{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--grid)}.zr:first-child{border-top:0}
+.zr .t,.zbox .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}.zr .t b,.zbox .t b{font-size:15px}.zr small,.zbox small{color:var(--muted);font-size:13px}
+.zn{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.zst{display:grid;gap:8px}.zst>div{background:var(--bg);border-radius:12px;padding:10px;display:flex;flex-direction:column}.zst b{font-size:22px;font-variant-numeric:tabular-nums}.zst span{font-size:12.5px;color:var(--muted)}
+.zbox{background:var(--bg);border-radius:12px;padding:10px 12px;display:flex;gap:10px;align-items:center}
+.zsb{min-height:36px;min-width:40px;padding:2px 12px;font-size:14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-weight:600}
 </style>
 </head><body>
 <script>
@@ -759,6 +775,7 @@ window.CROP = (() => {
   </details>
   <!-- laden-v62: Sorten oben, dann Rösttag, Je Sorte abpacken, Chargen mit Nummern (Mehdi) -->
   <div class="card" id="chC" hidden></div>
+  <div class="card" id="chN"></div>
   <p class="msg" id="wmsg" role="status"></p>
 </div>
 
@@ -789,6 +806,8 @@ window.CROP = (() => {
     <div><h1>Bestand</h1><p class="sub">Wo dein gerösteter Kaffee gerade ist</p></div>
   <div id="lst"></div>
   <div class="card" id="ebC"></div>
+  <div class="card" id="eigN"></div>
+  <div class="card" id="m2N"></div>
   <div class="card" id="rSum"></div>
   <details id="ebMore" class="ebmore"><summary>Kisten, Tonnen und Eigenbedarf-Verlauf</summary>
   <div class="card">
@@ -1242,7 +1261,7 @@ function renderL(){AN();let L=[];try{L=cgList()}catch(e){}
     T("roast","Geröstet",`<b>${f1(wkg)} kg</b> in Kisten`)+
     T("pack","Abgepackt",`<b>${bags} Tüten</b> im Regal`)+
     T("ch","Chargen",L.length?`<b>${opn} offen</b> von ${L.length}`:"noch keine",opn||"")+
-    T("eig","Eigenbedarf",pN?`<b>${pN} ${pN===1?"Tonne":"Tonnen"}</b> · ${f1(pKg)} kg`:"nichts markiert")+
+    T("eig","Eigenbedarf",(()=>{const G=zGroups(),kg=Math.round(G.reduce((s,g)=>s+g.kg,0)*100)/100;return G.length?`<b>${kgT(kg)} kg</b> markiert`:"nichts markiert"})())+
     T("m2","Mühle 2",m2t)+
     T("check","Zählen",C?`Wochen-Check <b>KW ${C.kl}</b>${due?" fällig":""}`:"Regal je Sorte",due?"!":"")+
     `<button type="button" class="tl mini" data-lgo="log"><span>Verlauf</span><small>${A.log.length} Einträge ›</small></button>`+
@@ -1253,7 +1272,81 @@ function renderL(){AN();let L=[];try{L=cgList()}catch(e){}
 function kurz(){try{const L=S().list.map(s=>({s,c:calc(s.id)})),st=L.reduce((a,x)=>a+x.c.st,0),pw=L.reduce((a,x)=>a+(x.c.perWeek||0),0),n=L.reduce((a,x)=>a+x.c.n,0);
   AN();const lossD=WD?WD.loss:16,wk=Object.entries(A.wait).reduce((a,[k,w])=>a+(w.roh||0)*(1-(A.loss[k]!=null?A.loss[k]:lossD)/100),0);
   localStorage.setItem("abpack.kurz",JSON.stringify({st:Math.round(st*10)/10,pw:L.some(x=>x.c.perWeek!=null)?Math.round(pw*10)/10:null,n,wk:Math.round(wk*10)/10}))}catch(e){}}
-const _r=render;render=function(){_r();kurz();lagerBrain()};
+const _r=render;render=function(){_r();kurz();lagerBrain();renderLN()};
+/* ---------- laden-v72: Lager-Bereiche im Look der Simulation. Chargen: antippen, Auswahl direkt darunter. Eigenbedarf: nur Liste + Summe.
+   Mühle 2: drin, Reihenfolge, verbraucht. Gebucht wird ausschließlich über cgBook() und die bisherigen Wege (gleiche Daten wie vorher). ---------- */
+let ZS={sel:null,step:null,all:false,s1:0,s2:0};
+const zShort=n=>String(n||"").replace(/\s*\(.*$/,"");
+const zNo=x=>x.ph?"Nr. folgt":x.id.replace(/^PR-/,"");
+const zPan=x=>{const s=x&&x.n?siloFor(x.n):null;return !!(s&&s.id==="panea")};
+function zBook(ids,k,ex){const L=cgList();SEL=new Set(ids);CGA=Object.assign({k},ex||{});let m="";try{m=cgBook(L)}finally{SEL.clear();CGA=null}ZS.sel=null;ZS.step=null;say2(m);renderW()}
+function zUndo(id){const L=cgList(),x=L.find(y=>y.id===id);if(!x||!x.st)return;if(x.st.log)undoLog(x.st.log);
+  L.filter(y=>y.st&&(y.id===x.id||(x.st.log&&y.st.log===x.st.log))).forEach(y=>delete CG.b[y.id]);cgSave();ZS.sel=null;ZS.step=null;say2("Zurückgenommen, die Charge ist wieder offen.");renderW()}
+function zPanel(x,L){const st=x.st?CGS[x.st.s]:null,si=x.n?siloFor(x.n):null,pan=si&&si.id==="panea",ki=si&&!pan;
+  const hd=`<div class="hd"><b>${esc(zNo(x))} · ${esc(zShort(x.n||x.cn))}</b><span>${kgT(x.e)} kg · ${esc(dFmt(x.d))}</span></div>`;
+  if(x.st){const l=A.log.find(y=>y.id===x.st.log),mates=l?L.filter(y=>y.st&&y.st.log===l.id&&y!==x):[];
+    return `<div class="zp">${hd}<p class="cginfo">${esc(st?st[0]:x.st.s)} am ${esc(dFmt(x.st.d))}${l&&l.sub?" · "+esc(l.sub):""}${mates.length?" · zusammen mit "+mates.map(y=>esc(zNo(y))).join(", "):""}</p>
+      <div class="cgx"><button type="button" class="link" data-zundo="${esc(x.id)}">Rückgängig</button><button type="button" class="link" data-zc="${esc(x.id)}">Schließen</button></div></div>`}
+  let b="";
+  if(!x.n)b=`<p class="cginfo">Sorte unbekannt. Cropster-Namen im Sortiment zuordnen, dann geht Abpacken.</p><div class="cgbtns"><button type="button" data-zk="lose">Lose ins Regal</button></div>`;
+  else if(ZS.step==="pack")b=`<div class="cgbtns"><button type="button" data-zst="t2">250 g</button><button type="button" data-zst="t1">1 kg</button><button type="button" data-zst="mix">beides</button></div><button type="button" class="link" data-zst="" style="align-self:flex-start">zurück</button>`;
+  else if(["t2","t1","mix"].includes(ZS.step)){const u=ZS.s1+ZS.s2*.25,rest=Math.round((x.e-u)*100)/100;
+    b=`${ZS.step!=="t2"?`<div class="pr"><span class="t">1-kg-Tüten<small>höchstens ${Math.floor(x.e-ZS.s2*.25+1e-9)}</small></span><span class="step"><button type="button" data-zs="s1" data-v="-1" aria-label="1 kg weniger">−</button><output>${ZS.s1}</output><button type="button" data-zs="s1" data-v="1" aria-label="1 kg mehr">+</button></span></div>`:""}
+      ${ZS.step!=="t1"?`<div class="pr"><span class="t">250-g-Tüten<small>höchstens ${Math.floor((x.e-ZS.s1)/.25+1e-9)}</small></span><span class="step"><button type="button" data-zs="s2" data-v="-1" aria-label="250 g weniger">−</button><output>${ZS.s2}</output><button type="button" data-zs="s2" data-v="1" aria-label="250 g mehr">+</button></span></div>`:""}
+      <p class="cginfo ${rest<-.001?"w":""}">${rest<-.001?`${f1(-rest)} kg zu viel`:`Rest <b>${kgT(rest)} kg</b> bleibt lose im Regal.`}</p>
+      <button type="button" class="primary" data-zok="1"${rest<-.001||u<=0?" disabled":""}>Abgepackt buchen</button><button type="button" class="link" data-zst="pack" style="align-self:flex-start">zurück</button>`}
+  else if(ZS.step==="pan"){const fr=L.filter(y=>y!==x&&!y.st&&zPan(y)).sort((a,c)=>Math.abs(new Date(a.d+"T"+(a.t||"12:00"))-new Date(x.d+"T"+(x.t||"12:00")))-Math.abs(new Date(c.d+"T"+(c.t||"12:00"))-new Date(x.d+"T"+(x.t||"12:00")))).slice(0,6);
+    b=`<b style="font-size:14px">Mit welcher zweiten Charge in die Tonne?</b><div class="cgbtns">${fr.map(y=>`<button type="button" data-z2="${esc(y.id)}">${esc(zNo(y))}<br><small>${esc(dFmt(y.d))} · ${kgT(y.e)} kg</small></button>`).join("")}<button type="button" data-z2="-">nur diese eine</button></div><button type="button" class="link" data-zst="" style="align-self:flex-start">zurück</button>`}
+  else b=`<div class="cgbtns"><button type="button" data-zst="pack">Abgepackt</button>${pan?`<button type="button" data-zst="pan">Eigenbedarf (Tonne)</button>`:`<button type="button" data-zk="kiste"${ki?"":" disabled"}>Eigenbedarf</button>`}<button type="button" data-zk="m2"${m2Silo()?"":" disabled"}>Mühle 2</button><button type="button" data-zk="lose">Lose ins Regal</button></div>${!pan&&!ki?`<p class="cginfo">Eigenbedarf geht nur bei Sorten mit eigener Kiste (Igarapé, Mogiana) und Panea (Tonne).</p>`:""}`;
+  return `<div class="zp">${hd}${b}</div>`}
+function renderChN(){const c=$("chN");if(!c)return;let L=[];try{L=cgList()}catch(e){}
+  if(!L.length){c.innerHTML=`<p class="hint">Noch keine Chargen. Sie kommen aus Cropster, sobald ein Rösttag bestätigt ist.</p>`;return}
+  const open=L.filter(x=>!x.st),vis=ZS.all?L:L.filter(x=>!x.st||x.id===ZS.sel),days=[...new Set(vis.map(x=>x.d))].sort().reverse();
+  const cols=Math.max(1,Math.floor(((c.clientWidth||360)-32+6)/(92+6)));
+  c.innerHTML=`<div class="hrow"><h2>Was ist mit der Charge passiert?</h2><span class="hint">${open.length} offen</span></div>
+   <p class="hint" style="margin-top:-6px">Charge antippen und direkt wählen. Blass = schon erledigt, antippen zeigt was und macht es rückgängig.</p>
+   <div class="chips"><button type="button" data-zall="0" aria-pressed="${!ZS.all}">Offen</button><button type="button" data-zall="1" aria-pressed="${ZS.all}">Alle</button></div>
+   ${days.length?days.map(d=>{const D=vis.filter(x=>x.d===d),si=D.findIndex(x=>x.id===ZS.sel),end=si<0?-1:Math.min(D.length-1,Math.floor(si/cols)*cols+cols-1);
+     return `<div class="cgday"><b>${esc(dFmt(d))}</b><span>${D.length} ${D.length===1?"Charge":"Chargen"}</span></div><div class="zg">${D.map((x,i)=>{const s=x.st?CGS[x.st.s]:null;
+       return `<button type="button" class="ch2${s?"":" o"}${x.id===ZS.sel?" on":""}"${s?` data-s="${x.st.s}" style="--cc:var(${s[1]});opacity:${x.id===ZS.sel?1:.55}"`:""} data-zc="${esc(x.id)}" aria-expanded="${x.id===ZS.sel}"><span class="no">${esc(zNo(x))}${x.t?" · "+esc(x.t):""}</span><b>${esc(zShort(x.n||x.cn).split(" ")[0])}</b><span class="kg">${kgT(x.e)} kg</span><span class="cgt">${s?s[0]:x.n?"offen":"? Sorte"}</span></button>${i===end?zPanel(x===D[si]?x:D[si],L):""}`}).join("")}</div>`}).join(""):`<p class="ok-line">✓ Alle Chargen sind verteilt.</p>`}`}
+function zGroups(){let L=[];try{L=cgList()}catch(e){}const G={};L.forEach(x=>{if(x.st&&(x.st.s==="ton"||x.st.s==="kiste")){const k=x.st.log||x.id;(G[k]=G[k]||{s:x.st.s,d:x.st.d,L:[]}).L.push(x)}});
+  const out=Object.values(G).map(g=>Object.assign(g,{kg:g.L.reduce((a,x)=>a+x.e,0),n:zShort(g.L[0].n||g.L[0].cn),lab:g.L.map(x=>zNo(x)).join(" + "),rd:g.L[0].d}));
+  /* Tonnen, die ohne Charge eingetragen wurden (vor den Chargen oder von Hand), stehen nur im Lager-Silo: auch zeigen */
+  S().list.forEach(s=>(s.ton||[]).forEach(t=>{const l=A.log.find(y=>y.bid&&y.bid===t.b);if(l&&Array.isArray(l.ch)&&l.ch.length)return;
+    out.push({s:"ton",d:t.d,L:[],kg:+t.kg||0,n:zShort(s.sorte||s.name),lab:"ohne Chargen-Nummer",rd:t.d,noch:1})}));
+  return out.sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:0)}
+function renderEigN(){const c=$("eigN");if(!c)return;const G=zGroups(),tot={};G.forEach(g=>{tot[g.n]=Math.round(((tot[g.n]||0)+g.kg)*100)/100});
+  const T=Object.entries(tot).sort((a,b)=>b[1]-a[1]),r2=v=>Math.round(v*100)/100;
+  c.innerHTML=`<div class="hrow"><h2>In Eigenbedarf gesteckt</h2><span class="hint">${G.length} ${G.length===1?"Eintrag":"Einträge"}</span></div>
+   ${T.length?`<div class="zst" style="grid-template-columns:repeat(${Math.min(3,T.length)},minmax(0,1fr))">${T.map(([n,kg])=>`<div><b>${kgT(kg)}</b><span>kg ${esc(n)}</span></div>`).join("")}</div>`:""}
+   <div class="zl">${G.length?G.map(g=>`<div class="zr"><span class="t"><b>${esc(g.n)}${g.s==="ton"?" · Tonne":""}</b><small>${esc(g.lab)} · geröstet ${esc(dFmt(g.rd))}${g.noch?"":" · rein "+esc(dFmt(g.d))}</small></span><span class="zn">${kgT(r2(g.kg))} kg</span></div>`).join(""):`<p class="hint">Noch nichts in Eigenbedarf gesteckt.</p>`}</div>
+   <p class="hint">Neues kommt über Chargen: Charge antippen, „Eigenbedarf“. kg = geröstet laut Cropster. Tonnen ohne Chargen-Nummer stehen hier, bis sie unter „Kisten, Tonnen“ als leer gebucht sind.</p>`}
+function zM2(){let L=[];try{L=cgList()}catch(e){}return{Q:L.filter(x=>x.st&&x.st.s==="m2"&&!x.st.leer).sort((a,b)=>(a.st.o||0)-(b.st.o||0)),leer:L.filter(x=>x.st&&x.st.s==="m2"&&x.st.leer).sort((a,b)=>a.st.leer<b.st.leer?1:-1).slice(0,3)}}
+function renderM2N(){const c=$("m2N");if(!c)return;const{Q,leer}=zM2(),cur=Q[0],next=Q.slice(1);
+  const gas=x=>{const a=ddays(x.d,today());return a>=GAS?"ausgegast":"ausgegast in "+(GAS-a)+(GAS-a===1?" Tag":" Tagen")};
+  c.innerHTML=`<div class="hrow"><h2>Mühle 2</h2><span class="hint">${next.length} ${next.length===1?"wartet":"warten"}</span></div>
+   ${cur?`<div class="zbox">${ring(cur.d)}<span class="t"><span class="hint">Jetzt drin</span><b>${esc(zShort(cur.n||cur.cn))}</b><small>${esc(zNo(cur))} · ${kgT(cur.e)} kg · geröstet ${esc(dFmt(cur.d))}</small></span></div>`:`<div class="zbox"><span class="hint">Gerade nichts vorgemerkt.</span></div>`}
+   ${cur?`<button type="button" class="primary" data-zm2used="${esc(cur.id)}">Verbraucht${next.length?" · nächste rein":""}</button>`:""}
+   ${next.length?`<div class="zl">${next.map((x,i)=>`<div class="zr">${ring(x.d)}<span class="t"><b>${i+1}. ${esc(zShort(x.n||x.cn))}</b><small>${esc(zNo(x))} · ${kgT(x.e)} kg · ${gas(x)}</small></span>${i?`<button type="button" class="zsb" data-zup="${esc(x.id)}">vor</button>`:""}<button type="button" class="zsb" data-zundo="${esc(x.id)}" aria-label="aus der Reihe nehmen">×</button></div>`).join("")}</div>`:""}
+   ${leer.length?`<p class="hint">Zuletzt verbraucht: ${leer.map(x=>`${esc(zNo(x))} (${esc(dFmt(x.st.leer))}) <button type="button" class="link" data-zback="${esc(x.id)}">zurück</button>`).join(" · ")}</p>`:""}
+   <p class="hint">Neue Chargen kommen über Chargen: antippen, „Mühle 2“. × macht die Charge wieder offen. Ausgegast nach ${GAS} Tagen.</p>`}
+function renderLN(){try{renderChN()}catch(e){}try{renderEigN()}catch(e){}try{renderM2N()}catch(e){}}
+document.addEventListener("click",e=>{const b=e.target.closest("#chN button,#eigN button,#m2N button");if(!b)return;const d=b.dataset;let L;
+  if(d.zall!=null){ZS.all=d.zall==="1";renderChN();return}
+  if(d.zc){ZS.sel=ZS.sel===d.zc?null:d.zc;ZS.step=null;renderChN();return}
+  if(d.zundo){zUndo(d.zundo);return}
+  const x=ZS.sel?(L=cgList()).find(y=>y.id===ZS.sel):null;
+  if(d.zst!=null&&x){ZS.step=d.zst||null;if(ZS.step==="t2"){ZS.s1=0;ZS.s2=Math.floor(x.e/.25+1e-9)}else if(ZS.step==="t1"){ZS.s1=Math.floor(x.e+1e-9);ZS.s2=0}
+    else if(ZS.step==="mix"){const v=cvSug({n:x.n,w:x.e,silo:null,loss:chLoss(x.n)});ZS.s1=v?v.s1:0;ZS.s2=v?v.s2:Math.floor(x.e/.25)}renderChN();return}
+  if(d.zs&&x){ZS[d.zs]=Math.max(0,(ZS[d.zs]||0)+ +d.v);renderChN();return}
+  if(d.zok&&x){zBook([x.id],ZS.step,{s1:ZS.s1,s2:ZS.s2});return}
+  if(d.z2&&x){zBook(d.z2==="-"?[x.id]:[x.id,d.z2],"ton",{nt:1});return}
+  if(d.zk&&x){zBook([x.id],d.zk);return}
+  if(d.zm2used){const st=CG.b[d.zm2used];if(st){st.leer=today();cgSave();say("Mühle 2: verbraucht.");render()}return}
+  if(d.zback){const st=CG.b[d.zback];if(st){delete st.leer;cgSave();render()}return}
+  if(d.zup){const{Q}=zM2(),i=Q.findIndex(y=>y.id===d.zup);if(i>1){const a=CG.b[Q[i].id],c=CG.b[Q[i-1].id],t=a.o;a.o=c.o;c.o=t;if(a.o===c.o)a.o=c.o-1;cgSave();renderM2N()}return}
+});
+
 /* ---------- Woche: Bedarf aus Lightspeed, Rösttag aus dem Röstplan bestätigen, pro Sorte Tüten wählen (Schlüssel abpack.v1) ---------- */
 const AK="abpack.v1";
 const rLoad=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
@@ -1321,7 +1414,7 @@ function renderW(){
   const wk=R.reduce((x,r)=>x+r.w,0),ms=R.filter(r=>r.needKg>0&&!isDone(r)),bags=ms.reduce((x,r)=>x+(r.g?r.m1+r.m2:0),0),mkg=ms.reduce((x,r)=>x+r.missKg,0),ready=ms.filter(r=>r.w>0);
   $("missC").innerHTML=`<div class="hrow"><h2>Fehlt diese Woche noch</h2>${ms.length?`<span class="hint">${ms.length} ${ms.length===1?"Sorte":"Sorten"}${bags?" · "+bags+" Tüten":""}</span>`:""}</div>
    ${R.length?ms.length?`<div class="fl">${ms.slice().sort((a,b)=>b.missKg-a.missKg).map(r=>`<div class="r"><b>${esc(r.n)}</b><span>${r.g?[r.m2?r.m2+" × 250 g":"",r.m1?r.m1+" × 1 kg":""].filter(Boolean).join(" · "):f1(r.missKg)+" kg"}</span></div>`).join("")}</div>`:`<p class="ok-line">Alles für diese Woche abgepackt.</p>`:`<p class="hint">Sobald ein Wochenbericht geladen ist, steht hier, was fehlt.</p>`}`;
-  renderRoast();renderCmp();renderCh();renderSorts(R);renderCA();kurz();/* laden-v68: Wochen-Check-Karte im Abpacken entfernt, steht auf der Startseite */
+  renderRoast();renderCmp();renderCh();renderSorts(R);renderCA();kurz();renderLN();/* laden-v68: Wochen-Check-Karte im Abpacken entfernt, steht auf der Startseite */
 }
 function renderRoast(){
   const c=$("roastC"),e=WD.e;
