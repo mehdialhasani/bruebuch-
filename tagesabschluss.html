@@ -13,6 +13,17 @@
 <meta name="theme-color" content="#F3EEE7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#242220" media="(prefers-color-scheme: dark)">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+<style id="stil-v1">
+/* Stil v1: Rot = löschen/Fehler, Ocker = Hinweis, Grün = gut */
+:root{--bad:#A33A2A}
+@media (prefers-color-scheme:dark){:root{--bad:#F08C7A}}
+:root[data-theme=dark]{--bad:#F08C7A}
+:root[data-theme=light]{--bad:#A33A2A}
+/* ein Zurück-Link für alle Unterseiten */
+.zback{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 2px;margin:2px 0 2px;color:var(--accent,var(--acc));font-weight:600;font-size:16px;-webkit-tap-highlight-color:transparent}
+/* Titel einer Unterseite (unter dem großen Kachelnamen) */
+.zsubh{font-weight:700;font-size:24px;line-height:1.15;letter-spacing:-.01em;margin:0 0 8px}
+</style>
 </head><body>
 <style>
 /* Layout: three pages (Abrechnung, Trinkgeld, Verlauf) in one phone column, switched by a floating glass tab bar at the bottom */
@@ -369,7 +380,7 @@ details.more>summary>span{white-space:nowrap}
 
 <section class="page" id="p-abrechnung">
   <div class="top">
-    <div><h1>Abrechnung</h1><p class="sub" id="dateLabel"></p><p class="stat" id="stat1"></p></div>
+    <div><h1>Kasse</h1><p class="sub">Abrechnung · <span id="dateLabel"></span></p><p class="stat" id="stat1"></p></div>
   </div>
   <div class="banner" id="exBanner" hidden><span>Das sind <b>Beispielzahlen</b>, damit du siehst, wie es aussieht.</span><button class="primary small" id="exClear">Leeren und loslegen</button></div>
   <div class="banner" id="dayBanner" hidden><span id="dayTxt"></span><button class="primary small" id="dayToday">Auf heute setzen</button></div>
@@ -425,7 +436,7 @@ details.more>summary>span{white-space:nowrap}
 </section>
 
 <section class="page" id="p-trinkgeld" hidden>
-  <div class="top"><div><h1>Trinkgeld</h1><p class="sub" id="dateLabel2"></p><p class="stat" id="stat2"></p></div></div>
+  <div class="top"><div><h1>Kasse</h1><p class="sub">Trinkgeld · <span id="dateLabel2"></span></p><p class="stat" id="stat2"></p></div></div>
   <div class="sum" hidden>
     <div><span>EC</span><span id="tCard">0,00 €</span></div>
     <div><span>Bar</span><span id="tBar">0,00 €</span></div>
@@ -470,7 +481,7 @@ details.more>summary>span{white-space:nowrap}
 </section>
 
 <section class="page" id="p-verlauf" hidden>
-  <div class="top"><div><h1>Verlauf</h1><p class="sub">Gespeicherte Abschlüsse der letzten sechs Monate.</p></div></div>
+  <div class="top"><div><h1>Kasse</h1><p class="sub">Verlauf · Gespeicherte Abschlüsse der letzten sechs Monate.</p></div></div>
   <div id="oldAsk"></div>
   <div class="card" id="month" hidden></div>
   <textarea class="fallback" id="fbM" hidden readonly aria-label="Text zum Kopieren"></textarea>
@@ -1014,4 +1025,183 @@ html{touch-action:manipulation}
 })();
 </script>
 <script>if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
+<script id="stil-namen">
+/* Stil v1, Punkt 3: Sortennamen überall gleich schreiben (nur Anzeige, gespeicherte Namen bleiben).
+   Großgeschriebene Wörter aus dem Sortiment/den Berichten werden normal geschrieben: SIGUATEPEQUE -> Siguatepeque. */
+(function(){
+ var L="A-ZÄÖÜÁÉÍÓÚÑÇ";
+ function tc(w){var l=w.toLocaleLowerCase("de");return l.charAt(0).toLocaleUpperCase("de")+l.slice(1)}
+ var words={};
+ function grab(str,min){var re=new RegExp("(^|[^"+L+"a-zäöüß])(["+L+"]{"+min+",})(?=$|[^"+L+"a-zäöüß])","g"),m;while((m=re.exec(str))){words[m[2]]=1;re.lastIndex=m.index+m[0].length}}
+ try{var a=JSON.parse(localStorage.getItem("abpack.v1")||"{}");(a.sort||[]).forEach(function(k){grab(String(k.name||""),3)})}catch(e){}
+ try{grab(localStorage.getItem("verkauf.v1")||"",4)}catch(e){}
+ try{grab(localStorage.getItem("roestplan.v4")||"",4)}catch(e){}
+ try{grab(localStorage.getItem("roestplan.verlauf")||"",4)}catch(e){}
+ ["KW","EC","PDF","OK","KG","CSV","XLS","PWA"].forEach(function(w){delete words[w]});
+ var list=Object.keys(words).sort(function(x,y){return y.length-x.length});
+ if(!list.length)return;
+ var RX=new RegExp("(^|[^"+L+"a-zäöüß])("+list.join("|")+")(?=$|[^"+L+"a-zäöüß])","g");
+ function fix(n){var t=n.nodeValue;if(!t)return;RX.lastIndex=0;if(!RX.test(t))return;RX.lastIndex=0;var nv=t.replace(RX,function(m,a,w){return a+tc(w)});if(nv!==t)n.nodeValue=nv}
+ function walk(r){if(r.nodeType===3){var p=r.parentNode;if(p&&!/^(SCRIPT|STYLE|TEXTAREA)$/.test(p.nodeName))fix(r);return}
+  if(r.nodeType!==1||/^(SCRIPT|STYLE|TEXTAREA|INPUT)$/.test(r.nodeName))return;
+  var w=document.createTreeWalker(r,4,null),x;while((x=w.nextNode())){var p=x.parentNode;if(p&&!/^(SCRIPT|STYLE|TEXTAREA)$/.test(p.nodeName))fix(x)}}
+ function go(){walk(document.body);new MutationObserver(function(ms){ms.forEach(function(m){if(m.type==="characterData")fix(m.target);else m.addedNodes.forEach(walk)})}).observe(document.body,{childList:true,subtree:true,characterData:true})}
+ if(document.body)go();else addEventListener("DOMContentLoaded",go);
+})();
+</script>
+<style id="glas-v1">
+/* Glasperle v1: Auswahl-Knöpfe (Punkt 5). Rille in der Seite + durchsichtige Perle; Rösttage: gewählte Tage in Glas ihrer Farbe. */
+:root{--gx-groove:rgba(60,40,20,.075);--gx-in:inset 0 1.5px 3px rgba(60,40,20,.22),inset 0 -1px 0 rgba(255,255,255,.7);--gx-edge:0 1px 0 rgba(255,255,255,.9);
+ --gx-glass:rgba(255,255,255,.5);--gx-rim:rgba(255,255,255,.95);--gx-drop:0 6px 14px -6px rgba(60,40,20,.45),0 1px 2px rgba(60,40,20,.18)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--gx-groove:rgba(0,0,0,.30);--gx-in:inset 0 2px 4px rgba(0,0,0,.55),inset 0 -1px 0 rgba(255,255,255,.04);--gx-edge:0 1px 0 rgba(255,255,255,.06);
+ --gx-glass:rgba(255,255,255,.07);--gx-rim:rgba(255,255,255,.75);--gx-drop:0 8px 18px -8px rgba(0,0,0,.9),0 1px 2px rgba(0,0,0,.5)}}
+:root[data-theme=dark]{--gx-groove:rgba(0,0,0,.30);--gx-in:inset 0 2px 4px rgba(0,0,0,.55),inset 0 -1px 0 rgba(255,255,255,.04);--gx-edge:0 1px 0 rgba(255,255,255,.06);
+ --gx-glass:rgba(255,255,255,.07);--gx-rim:rgba(255,255,255,.75);--gx-drop:0 8px 18px -8px rgba(0,0,0,.9),0 1px 2px rgba(0,0,0,.5)}
+.gx{position:relative!important;isolation:isolate;display:flex!important;flex-wrap:nowrap!important;gap:0!important;padding:4px!important;border:0!important;border-radius:14px!important;
+ background:var(--gx-groove)!important;box-shadow:var(--gx-in),var(--gx-edge)!important;overflow:visible!important;touch-action:pan-y;user-select:none;-webkit-user-select:none;margin-left:0!important;margin-right:0!important;width:auto}
+.gx.gx-grid{display:grid!important;gap:2px!important}
+.seg2.gx{flex:1 1 auto}
+.gx>button{padding-left:6px!important;padding-right:6px!important}
+.gx>button{position:relative;z-index:3;flex:1 1 0!important;min-width:0!important;background:none!important;border:0!important;box-shadow:none!important;outline-offset:-2px;
+ color:var(--muted,var(--mut))!important;border-radius:10px!important;white-space:nowrap;transition:color .3s,transform .45s cubic-bezier(.3,1.6,.5,1)!important;-webkit-tap-highlight-color:transparent}
+.gx>button.gx-on{color:var(--ink,var(--fg))!important;font-weight:650!important;transform:scale(1.045)}
+.gx>button.gx-on small,.gx>button.gx-on span{color:inherit!important;opacity:.85}
+.gx>button *{color:inherit}
+.gx>button.gx-on b i{background:var(--dc)!important}
+.gx>button svg{position:relative}
+.gx-pl{position:absolute;z-index:2;left:0;top:0;width:40px;height:30px;border-radius:10px;pointer-events:none;will-change:transform,width,height;
+ transition:transform .55s cubic-bezier(.32,1.35,.5,1),width .55s cubic-bezier(.32,1.35,.5,1),height .55s cubic-bezier(.32,1.35,.5,1)}
+.gx-pl.drag{transition:none}
+.gx-pl b,.gx-cap b{position:absolute;inset:0;border-radius:inherit;display:block}
+.gx-pl .gb,.gx-cap .gb{background:
+  radial-gradient(140% 120% at 50% 120%,color-mix(in srgb,var(--gt,transparent) 60%,transparent),transparent 75%),
+  linear-gradient(color-mix(in srgb,var(--gt,transparent) 20%,transparent),color-mix(in srgb,var(--gt,transparent) 20%,transparent)),
+  linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,0) 42%,rgba(255,255,255,.05) 80%,rgba(255,255,255,.12)),var(--gx-glass);
+ -webkit-backdrop-filter:saturate(1.7) brightness(1.12) blur(.6px);backdrop-filter:saturate(1.7) brightness(1.12) blur(.6px);
+ box-shadow:var(--gx-drop),inset 0 0 0 .5px rgba(255,255,255,.22),inset 0 -6px 10px -6px color-mix(in srgb,var(--gt,#fff) 70%,transparent);transition:background .25s}
+.gx-pl .gr,.gx-cap .gr{padding:1px;background:conic-gradient(from var(--ra,200deg),var(--gx-rim),rgba(255,255,255,.05) 22%,color-mix(in srgb,var(--gt,#fff) 70%,rgba(255,255,255,.25)) 45%,rgba(255,255,255,.04) 62%,var(--gx-rim) 85%,rgba(255,255,255,.4));
+ -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.gx-pl .gs,.gx-cap .gs{background:radial-gradient(60% 55% at var(--hx,35%) 8%,rgba(255,255,255,.85),rgba(255,255,255,.18) 40%,rgba(255,255,255,0) 70%);opacity:.5;mix-blend-mode:screen;transition:opacity .3s}
+.gx-pl .gk{overflow:hidden}
+.gx-pl .gk::after{content:"";position:absolute;top:-30%;bottom:-30%;width:38%;left:-60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-18deg);opacity:0;filter:blur(1px)}
+.gx-pl.mv .gk::after{animation:gxStreak .6s ease-out}
+.gx-pl.mv{animation:gxSquish .55s cubic-bezier(.3,1.4,.5,1)}
+.gx-pl.drag .gs{opacity:.9}
+@keyframes gxStreak{0%{left:-60%;opacity:.0}25%{opacity:.85}100%{left:130%;opacity:0}}
+@keyframes gxSquish{0%{scale:1}30%{scale:1.12 .9}65%{scale:.97 1.03}100%{scale:1}}
+/* Rösttage: Glas je Gruppe gewählter Tage; Rille nur hinter der Tageszeile (Hinweistext darunter bleibt außen) */
+.gx.gx-days{background:none!important;box-shadow:none!important}
+.gx.gx-days::before{content:"";position:absolute;left:0;right:0;top:0;height:var(--gxh,100%);border-radius:14px;background:var(--gx-groove);box-shadow:var(--gx-in),var(--gx-edge);z-index:-1;pointer-events:none}
+.gx.gx-days>p{margin-top:10px!important}
+.gx-days>button.gx-on{color:var(--ink,var(--fg))!important}
+.gx-cap{position:absolute;z-index:2;border-radius:10px;pointer-events:none;
+ transition:left .55s cubic-bezier(.32,1.3,.5,1),top .55s cubic-bezier(.32,1.3,.5,1),width .55s cubic-bezier(.32,1.3,.5,1),height .55s cubic-bezier(.32,1.3,.5,1),opacity .3s,scale .45s cubic-bezier(.3,1.6,.5,1)}
+.gx-cap .gb{background:linear-gradient(180deg,rgba(255,255,255,.18),rgba(255,255,255,0) 42%,rgba(255,255,255,.05) 80%,rgba(255,255,255,.12)),var(--grad)}
+.gx-cap.in{opacity:0;scale:.6}.gx-cap.out{opacity:0;scale:.7}
+@media (prefers-reduced-motion:reduce){.gx-pl,.gx-cap{transition:none!important;animation:none!important}.gx-pl .gk::after{animation:none!important}}
+</style>
+<script id="glas-v1-js">
+(function(){
+/* Nur diese Auswahl-Knöpfe (Punkt 5). mode: one = eins wählen, days = mehrere Tage in Glas */
+var SPOTS=[
+ {sel:"#bPer",mode:"one"},{sel:"#sPer",mode:"one"},
+ {sel:".chips.one",mode:"one",tint:function(b){var t=b.textContent;return /^Espresso/.test(t)?"--esp":/^Filter/.test(t)?"--fil":/^Decaf/.test(t)?"--dec":""}},
+ {sel:".seg2",mode:"one"},
+ {sel:".seg",mode:"one",page:"tagesabschluss"},
+ {sel:".sx-tabs",mode:"one"},
+ {sel:".lvl",mode:"one",grid:true},
+ {sel:"#dpick",mode:"one",grid:true,tint:function(b){return varOf(b,"--dc")}},
+ {sel:"#dSel",mode:"days",grid:true,tint:function(b){return varOf(b,"--dc")}}
+];
+var page=(location.pathname.split("/").pop()||"index.html").replace(".html","");
+function varOf(b,n){var v=getComputedStyle(b).getPropertyValue(n).trim();return v||""}
+function isOn(b){return b.getAttribute("aria-pressed")==="true"||b.getAttribute("aria-selected")==="true"||/(^|\s)on(\s|$)/.test(b.className)}
+function btns(c){return [].filter.call(c.children,function(x){return x.tagName==="BUTTON"})}
+function rect(c,b){return {l:b.offsetLeft,t:b.offsetTop,w:b.offsetWidth,h:b.offsetHeight}}
+function tintOf(spot,b){if(!spot.tint||!b)return "";var t=spot.tint(b);if(!t)return "";return t.indexOf("--")===0?"var("+t+")":t}
+var mem={};var busy=false;
+function keyOf(spot,c){return spot.sel+"|"+(c.id||"")}
+function mk(cls,parts){var d=document.createElement("i");d.className=cls;d.setAttribute("aria-hidden","true");d.innerHTML=parts;d.dataset.gx="1";return d}
+var PL='<b class="gb"></b><b class="gk"></b><b class="gs"></b><b class="gr"></b>',CAP='<b class="gb"></b><b class="gs"></b><b class="gr"></b>';
+function place(el,r){el.style.transform="translate("+r.l+"px,"+r.t+"px)";el.style.width=r.w+"px";el.style.height=r.h+"px"}
+function setLight(el,c,r){var W=c.clientWidth||1,rel=(r.l+r.w/2)/W;el.style.setProperty("--hx",(20+rel*60).toFixed(0)+"%");el.style.setProperty("--ra",(160+rel*130).toFixed(0)+"deg")}
+
+function one(spot,c){
+ var bs=btns(c);if(bs.length<2)return;var k=keyOf(spot,c),on=bs.filter(isOn)[0];
+ bs.forEach(function(b){b.classList.toggle("gx-on",b===on)});
+ var pl=c.querySelector(":scope>.gx-pl"),fresh=!pl;
+ if(!pl){pl=mk("gx-pl",PL);c.appendChild(pl)}
+ if(!on){pl.style.opacity="0";return}pl.style.opacity="";
+ var r=rect(c,on),prev=mem[k];
+ pl.style.setProperty("--gt",tintOf(spot,on)||"transparent");setLight(pl,c,r);
+ if(fresh&&prev&&(prev.l!==r.l||prev.t!==r.t||prev.w!==r.w)){pl.classList.add("drag");place(pl,prev);void pl.offsetWidth;pl.classList.remove("drag");pl.classList.remove("mv");void pl.offsetWidth;pl.classList.add("mv");place(pl,r)}
+ else if(!fresh&&pl._r&&(pl._r.l!==r.l||pl._r.t!==r.t)){pl.classList.remove("mv");void pl.offsetWidth;pl.classList.add("mv");place(pl,r)}
+ else{pl.classList.add("drag");place(pl,r);void pl.offsetWidth;pl.classList.remove("drag")}
+ pl._r=r;mem[k]=r;
+}
+function days(spot,c){
+ var bs=btns(c);var k=keyOf(spot,c);bs.forEach(function(b){b.classList.toggle("gx-on",isOn(b))});
+ /* Gruppen nebeneinander liegender gewählter Tage (in derselben Zeile) */
+ var runs=[],cur=null;
+ bs.forEach(function(b,i){var r=rect(c,b);if(isOn(b)){if(cur&&cur.row===r.t&&cur.b===i-1){cur.b=i;cur.R=r}else{cur={a:i,b:i,row:r.t,L:r,R:r};runs.push(cur)}}else cur=null});
+ var sig=bs.map(function(b){return (isOn(b)?1:0)+":"+b.offsetLeft+":"+b.offsetTop+":"+b.offsetWidth}).join("|");if(c._gxSig===sig&&c.querySelector(":scope>.gx-cap"))return;c._gxSig=sig;
+ var hmax=0;bs.forEach(function(b){hmax=Math.max(hmax,b.offsetTop+b.offsetHeight)});c.style.setProperty("--gxh",(hmax+4)+"px");
+ var prev=mem[k]||[],next=[];
+ [].slice.call(c.querySelectorAll(":scope>.gx-cap")).forEach(function(x){x.remove()});
+ runs.forEach(function(u){
+  var g={l:u.L.l+1,t:u.L.t,w:u.R.l+u.R.w-u.L.l-2,h:u.L.h,a:u.a,b:u.b};
+  var stops=[];for(var j=u.a;j<=u.b;j++){var rr=rect(c,bs[j]),pct=((rr.l+rr.w/2-g.l)/g.w*100).toFixed(1),col=tintOf(spot,bs[j])||"var(--accent,var(--acc))";stops.push("color-mix(in srgb,"+col+" 55%,transparent) "+pct+"%")}
+  var grad=stops.length>1?"linear-gradient(90deg,"+stops.join(",")+")":"linear-gradient("+stops[0].replace(/ [\d.]+%$/,"")+","+stops[0].replace(/ [\d.]+%$/,"")+")";
+  var cap=mk("gx-cap",CAP);cap.style.setProperty("--grad",grad);setLight(cap,c,g);
+  var p=null;prev.forEach(function(q){if(!p&&q.t===g.t&&q.a<=u.b&&q.b>=u.a)p=q});
+  var start=p||g;cap.style.left=start.l+"px";cap.style.top=start.t+"px";cap.style.width=start.w+"px";cap.style.height=start.h+"px";
+  if(!p)cap.classList.add("in");
+  c.appendChild(cap);void cap.offsetWidth;
+  cap.classList.remove("in");cap.style.left=g.l+"px";cap.style.top=g.t+"px";cap.style.width=g.w+"px";cap.style.height=g.h+"px";
+  next.push(g)});
+ /* weggefallene Gruppen ausblenden */
+ prev.forEach(function(q){var still=next.some(function(g){return g.t===q.t&&g.a<=q.b&&g.b>=q.a});if(!still){var gh=mk("gx-cap",CAP);gh.style.cssText="left:"+q.l+"px;top:"+q.t+"px;width:"+q.w+"px;height:"+q.h+"px;--grad:linear-gradient(rgba(255,255,255,.08),rgba(255,255,255,.08))";c.appendChild(gh);void gh.offsetWidth;gh.classList.add("out");setTimeout(function(){gh.remove()},400)}});
+ mem[k]=next;
+}
+function refresh(){busy=true;try{
+ SPOTS.forEach(function(spot){if(spot.page&&spot.page!==page)return;
+  [].forEach.call(document.querySelectorAll(spot.sel),function(c){
+   if(c.offsetParent===null&&getComputedStyle(c).position!=="fixed")return;
+   if(btns(c).length<2)return;
+   if(!c.classList.contains("gx")){c.classList.add("gx");if(spot.grid)c.classList.add("gx-grid");if(spot.mode==="days")c.classList.add("gx-days");c._gxSpot=spot;wire(c)}
+   spot.mode==="days"?days(spot,c):one(spot,c)})})
+ }finally{busy=false}}
+var q=0;function soon(){if(q)return;q=requestAnimationFrame(function(){q=0;refresh()})}
+new MutationObserver(function(ms){if(busy)return;for(var i=0;i<ms.length;i++){var m=ms[i];
+  if(m.type==="attributes"){if(m.target.tagName==="BUTTON"){soon();return}continue}
+  var nodes=[].slice.call(m.addedNodes).concat([].slice.call(m.removedNodes));if(nodes.some(function(n){return !(n.dataset&&n.dataset.gx)})){soon();return}}})
+ .observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["aria-pressed","aria-selected","class","hidden"]});
+addEventListener("resize",soon);
+
+/* Ziehen: bei „eins wählen“ folgt die Perle dem Finger, Loslassen wählt; bei Tagen schaltet Wischen mehrere */
+var swallow=0;
+addEventListener("click",function(e){if(swallow&&Date.now()<swallow){e.stopPropagation();e.preventDefault();swallow=0}},true);
+function nearest(c,x,y){var bs=btns(c),r=c.getBoundingClientRect(),best=null,bd=1e9;bs.forEach(function(b){var o=b.getBoundingClientRect(),dx=x-(o.left+o.width/2),dy=(y-(o.top+o.height/2))*2,d=dx*dx+dy*dy;if(d<bd){bd=d;best=b}});return best}
+function wire(c){
+ var spot=c._gxSpot,st=null;
+ c.addEventListener("pointerdown",function(e){if(e.button>0)return;var b=e.target.closest("button");st={id:e.pointerId,x0:e.clientX,y0:e.clientY,moved:false,b:b,val:b?!isOn(b):true,last:b}});
+ c.addEventListener("pointermove",function(e){if(!st||e.pointerId!==st.id)return;
+  if(!st.moved&&Math.abs(e.clientX-st.x0)>7&&Math.abs(e.clientX-st.x0)>Math.abs(e.clientY-st.y0)){st.moved=true;try{c.setPointerCapture(st.id)}catch(_){}}
+  if(!st.moved)return;
+  if(spot.mode==="days"){var cc=document.querySelector(spot.sel)||c;var b=nearest(cc,e.clientX,e.clientY);if(b&&b!==st.last){st.last=b;if(isOn(b)!==st.val)b.click()}if(st.b&&!st.first){st.first=1;var b0=nearest(cc,st.x0,st.y0);if(b0&&isOn(b0)!==st.val)b0.click()}return}
+  var pl=c.querySelector(":scope>.gx-pl");if(!pl)return;var cr=c.getBoundingClientRect(),tb=nearest(c,e.clientX,e.clientY),tr=rect(c,tb);
+  var x=Math.max(4,Math.min(c.clientWidth-4-tr.w,e.clientX-cr.left-tr.w/2));
+  pl.classList.add("drag");pl.classList.remove("mv");place(pl,{l:x,t:tr.t,w:tr.w,h:tr.h});setLight(pl,c,{l:x,w:tr.w});pl.style.setProperty("--gt",tintOf(spot,tb)||"transparent");
+  btns(c).forEach(function(b){b.style.transform=b===tb?"scale(1.06)":""})});
+ function end(e){if(!st||e.pointerId!==st.id)return;var s=st;st=null;if(!s.moved)return;swallow=Date.now()+500;
+  if(spot.mode==="days")return;
+  var pl=c.querySelector(":scope>.gx-pl");btns(c).forEach(function(b){b.style.transform=""});
+  var tb=nearest(c,e.clientX,e.clientY);if(pl){pl.classList.remove("drag");mem[keyOf(spot,c)]=null;pl._r={l:-1,t:-1}}
+  if(tb&&!isOn(tb))tb.click();else refresh()}
+ c.addEventListener("pointerup",end);c.addEventListener("pointercancel",function(e){if(st&&e.pointerId===st.id){st=null;refresh()}});
+}
+if(document.readyState==="loading")addEventListener("DOMContentLoaded",refresh);else refresh();
+setTimeout(refresh,300);
+})();
+</script>
 </body></html>

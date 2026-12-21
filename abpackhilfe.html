@@ -513,6 +513,18 @@ body[data-area=ch] #chC,body[data-area=eig] #ebC,body[data-area=m2] #ebC{display
 .zst{display:grid;gap:8px}.zst>div{background:var(--bg);border-radius:12px;padding:10px;display:flex;flex-direction:column}.zst b{font-size:22px;font-variant-numeric:tabular-nums}.zst span{font-size:12.5px;color:var(--muted)}
 .zbox{background:var(--bg);border-radius:12px;padding:10px 12px;display:flex;gap:10px;align-items:center}
 .zsb{min-height:36px;min-width:40px;padding:2px 12px;font-size:14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-weight:600}
+.zbk{display:flex;flex-direction:column;margin-top:-14px}.zbk .zsubh{margin:0 0 2px}.zbk .sub{margin:0}
+</style>
+<style id="stil-v1">
+/* Stil v1: Rot = löschen/Fehler, Ocker = Hinweis, Grün = gut */
+:root{--bad:#A33A2A}
+@media (prefers-color-scheme:dark){:root{--bad:#F08C7A}}
+:root[data-theme=dark]{--bad:#F08C7A}
+:root[data-theme=light]{--bad:#A33A2A}
+/* ein Zurück-Link für alle Unterseiten */
+.zback{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 2px;margin:2px 0 2px;color:var(--accent,var(--acc));font-weight:600;font-size:16px;-webkit-tap-highlight-color:transparent}
+/* Titel einer Unterseite (unter dem großen Kachelnamen) */
+.zsubh{font-weight:700;font-size:24px;line-height:1.15;letter-spacing:-.01em;margin:0 0 8px}
 </style>
 </head><body>
 <script>
@@ -1243,11 +1255,16 @@ const AREAS={cmp:["W","Plan gegen Cropster","Wenn Cropster etwas anderes zeigt a
   pack:["S","Abgepackt","Tüten im Regal"],eig:["S","Eigenbedarf","Was für die Mühlen markiert ist"],m2:["S","Mühle 2","Was drin ist und was als Nächstes kommt"],check:["R","Zählen","Einmal pro Woche · hier wird der Bestand korrigiert"],
   log:["V","Verlauf","Rösttage, Abpacken und Lager, neueste oben. × nimmt einen Eintrag zurück."],sort:["K","Sortiment","Ein Profil pro Kaffee · daraus kennt die App alle Sorten"],x:["X","Schwankungen","Wochen-Checks: was im Regal mehr oder weniger war als laut App"]};
 let AREA=null;
-function setHead(){if(!AREA)return;const[p,t,s]=AREAS[AREA],w=$("pg"+p),h=w&&w.querySelector("h1"),sb=w&&w.querySelector(".sub");if(h)h.textContent=t;if(sb)sb.textContent=s;
+function setHead(){if(!AREA)return;const[p,t,s]=AREAS[AREA],w=$("pg"+p),h=w&&w.querySelector(".zsubh"),sb=w&&w.querySelector(".zbk .sub");if(h)h.textContent=t;if(sb)sb.textContent=s;
   if(AREA==="roast"){const d=$("fkD");if(d)d.open=true}}
 function goArea(a,noHist){AREA=AREAS[a]?a:null;document.body.dataset.area=AREA||"";
   if(!noHist){try{if(AREA)history.pushState({la:1},"","#"+AREA);else history.replaceState(null,"",location.pathname+location.search)}catch(e){}}
   goPg(AREA?AREAS[AREA][0]:"L");setHead()}
+/* laden-v74 Stil: in jedem Bereich bleibt der große Titel „Lager“, darunter „‹ Übersicht“, Bereichstitel (24 px) und die Erklärzeile */
+function stilHeads(){["W","R","S","K","V","X"].forEach(p=>{const w=$("pg"+p),b=w&&w.querySelector(":scope>.mback"),h=w&&w.querySelector(":scope>div>h1");if(!b||!h||w.querySelector(".zbk"))return;
+  const hd=h.parentElement,sb=hd.querySelector(".sub"),z=document.createElement("div"),t=document.createElement("h2");z.className="zbk";t.className="zsubh";t.textContent=h.textContent;
+  b.className="zback";b.textContent="‹ Übersicht";z.appendChild(b);z.appendChild(t);if(sb)z.appendChild(sb);hd.after(z);h.textContent="Lager"})}
+stilHeads();
 function lBack(){if(history.state&&history.state.la){history.back();return}goArea(null)}
 addEventListener("popstate",()=>{const h=(location.hash||"").slice(1);goArea(AREAS[h]?h:null,true)});
 function renderL(){AN();let L=[];try{L=cgList()}catch(e){}
@@ -2098,4 +2115,28 @@ html{touch-action:manipulation}
 })();
 </script>
 <script>if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
+<script id="stil-namen">
+/* Stil v1, Punkt 3: Sortennamen überall gleich schreiben (nur Anzeige, gespeicherte Namen bleiben).
+   Großgeschriebene Wörter aus dem Sortiment/den Berichten werden normal geschrieben: SIGUATEPEQUE -> Siguatepeque. */
+(function(){
+ var L="A-ZÄÖÜÁÉÍÓÚÑÇ";
+ function tc(w){var l=w.toLocaleLowerCase("de");return l.charAt(0).toLocaleUpperCase("de")+l.slice(1)}
+ var words={};
+ function grab(str,min){var re=new RegExp("(^|[^"+L+"a-zäöüß])(["+L+"]{"+min+",})(?=$|[^"+L+"a-zäöüß])","g"),m;while((m=re.exec(str))){words[m[2]]=1;re.lastIndex=m.index+m[0].length}}
+ try{var a=JSON.parse(localStorage.getItem("abpack.v1")||"{}");(a.sort||[]).forEach(function(k){grab(String(k.name||""),3)})}catch(e){}
+ try{grab(localStorage.getItem("verkauf.v1")||"",4)}catch(e){}
+ try{grab(localStorage.getItem("roestplan.v4")||"",4)}catch(e){}
+ try{grab(localStorage.getItem("roestplan.verlauf")||"",4)}catch(e){}
+ ["KW","EC","PDF","OK","KG","CSV","XLS","PWA"].forEach(function(w){delete words[w]});
+ var list=Object.keys(words).sort(function(x,y){return y.length-x.length});
+ if(!list.length)return;
+ var RX=new RegExp("(^|[^"+L+"a-zäöüß])("+list.join("|")+")(?=$|[^"+L+"a-zäöüß])","g");
+ function fix(n){var t=n.nodeValue;if(!t)return;RX.lastIndex=0;if(!RX.test(t))return;RX.lastIndex=0;var nv=t.replace(RX,function(m,a,w){return a+tc(w)});if(nv!==t)n.nodeValue=nv}
+ function walk(r){if(r.nodeType===3){var p=r.parentNode;if(p&&!/^(SCRIPT|STYLE|TEXTAREA)$/.test(p.nodeName))fix(r);return}
+  if(r.nodeType!==1||/^(SCRIPT|STYLE|TEXTAREA|INPUT)$/.test(r.nodeName))return;
+  var w=document.createTreeWalker(r,4,null),x;while((x=w.nextNode())){var p=x.parentNode;if(p&&!/^(SCRIPT|STYLE|TEXTAREA)$/.test(p.nodeName))fix(x)}}
+ function go(){walk(document.body);new MutationObserver(function(ms){ms.forEach(function(m){if(m.type==="characterData")fix(m.target);else m.addedNodes.forEach(walk)})}).observe(document.body,{childList:true,subtree:true,characterData:true})}
+ if(document.body)go();else addEventListener("DOMContentLoaded",go);
+})();
+</script>
 </body></html>

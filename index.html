@@ -326,6 +326,17 @@ h1{margin:4px 0 22px;font-size:32px;line-height:1.05;font-weight:700;letter-spac
 .lgx.solo button{padding:4px 28px}
 .wrap{padding-bottom:calc(82px + env(safe-area-inset-bottom,0px))}
 </style>
+<style id="stil-v1">
+/* Stil v1: Rot = löschen/Fehler, Ocker = Hinweis, Grün = gut */
+:root{--bad:#A33A2A}
+@media (prefers-color-scheme:dark){:root{--bad:#F08C7A}}
+:root[data-theme=dark]{--bad:#F08C7A}
+:root[data-theme=light]{--bad:#A33A2A}
+/* ein Zurück-Link für alle Unterseiten */
+.zback{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 2px;margin:2px 0 2px;color:var(--accent,var(--acc));font-weight:600;font-size:16px;-webkit-tap-highlight-color:transparent}
+/* Titel einer Unterseite (unter dem großen Kachelnamen) */
+.zsubh{font-weight:700;font-size:24px;line-height:1.15;letter-spacing:-.01em;margin:0 0 8px}
+</style>
 </head><body>
 <div class="wrap">
   <p class="date" id="date"></p>
@@ -538,7 +549,7 @@ h1{margin:4px 0 22px;font-size:32px;line-height:1.05;font-weight:700;letter-spac
           <rect x="282" y="106" width="36" height="4" rx="2" fill="#DCCDBB"/>
         </g>
       </svg>
-      <div class="meta"><div><h2 id="t4">Zahlen</h2><p class="sh" id="q4">Verkauf</p><p id="s4">Verkauf · Vergleich · Prognose</p></div><span class="go"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></span></div>
+      <div class="meta"><div><h2 id="t4">Zahlen</h2><p class="sh" id="q4">Verkauf</p><p id="s4">Verkauf · Berichte · Sorten</p></div><span class="go"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></span></div>
     </a>
     <a class="tile sm wt k7" href="wartung.html" aria-labelledby="t7">
       <svg class="art" viewBox="0 0 340 170" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -810,4 +821,28 @@ html{touch-action:manipulation}
 })();
 </script>
 <script>if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
+<script id="stil-namen">
+/* Stil v1, Punkt 3: Sortennamen überall gleich schreiben (nur Anzeige, gespeicherte Namen bleiben).
+   Großgeschriebene Wörter aus dem Sortiment/den Berichten werden normal geschrieben: SIGUATEPEQUE -> Siguatepeque. */
+(function(){
+ var L="A-ZÄÖÜÁÉÍÓÚÑÇ";
+ function tc(w){var l=w.toLocaleLowerCase("de");return l.charAt(0).toLocaleUpperCase("de")+l.slice(1)}
+ var words={};
+ function grab(str,min){var re=new RegExp("(^|[^"+L+"a-zäöüß])(["+L+"]{"+min+",})(?=$|[^"+L+"a-zäöüß])","g"),m;while((m=re.exec(str))){words[m[2]]=1;re.lastIndex=m.index+m[0].length}}
+ try{var a=JSON.parse(localStorage.getItem("abpack.v1")||"{}");(a.sort||[]).forEach(function(k){grab(String(k.name||""),3)})}catch(e){}
+ try{grab(localStorage.getItem("verkauf.v1")||"",4)}catch(e){}
+ try{grab(localStorage.getItem("roestplan.v4")||"",4)}catch(e){}
+ try{grab(localStorage.getItem("roestplan.verlauf")||"",4)}catch(e){}
+ ["KW","EC","PDF","OK","KG","CSV","XLS","PWA"].forEach(function(w){delete words[w]});
+ var list=Object.keys(words).sort(function(x,y){return y.length-x.length});
+ if(!list.length)return;
+ var RX=new RegExp("(^|[^"+L+"a-zäöüß])("+list.join("|")+")(?=$|[^"+L+"a-zäöüß])","g");
+ function fix(n){var t=n.nodeValue;if(!t)return;RX.lastIndex=0;if(!RX.test(t))return;RX.lastIndex=0;var nv=t.replace(RX,function(m,a,w){return a+tc(w)});if(nv!==t)n.nodeValue=nv}
+ function walk(r){if(r.nodeType===3){var p=r.parentNode;if(p&&!/^(SCRIPT|STYLE|TEXTAREA)$/.test(p.nodeName))fix(r);return}
+  if(r.nodeType!==1||/^(SCRIPT|STYLE|TEXTAREA|INPUT)$/.test(r.nodeName))return;
+  var w=document.createTreeWalker(r,4,null),x;while((x=w.nextNode())){var p=x.parentNode;if(p&&!/^(SCRIPT|STYLE|TEXTAREA)$/.test(p.nodeName))fix(x)}}
+ function go(){walk(document.body);new MutationObserver(function(ms){ms.forEach(function(m){if(m.type==="characterData")fix(m.target);else m.addedNodes.forEach(walk)})}).observe(document.body,{childList:true,subtree:true,characterData:true})}
+ if(document.body)go();else addEventListener("DOMContentLoaded",go);
+})();
+</script>
 </body></html>
