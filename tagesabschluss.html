@@ -24,6 +24,13 @@
 /* Titel einer Unterseite (unter dem großen Kachelnamen) */
 .zsubh{font-weight:700;font-size:24px;line-height:1.15;letter-spacing:-.01em;margin:0 0 8px}
 </style>
+<!-- laden-v77 Bewegung (Kopf): neue Seite blendet weich ein, wenn sie über eine Kachel geöffnet wurde -->
+<style>
+html.bw-in body{animation:bwIn .34s cubic-bezier(.2,.8,.3,1) both}
+@keyframes bwIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){html.bw-in body{animation:none}}
+</style>
+<script>try{if(sessionStorage.getItem("bw.in")){sessionStorage.removeItem("bw.in");document.documentElement.classList.add("bw-in");setTimeout(function(){document.documentElement.classList.remove("bw-in")},600)}}catch(e){}</script>
 </head><body>
 <style>
 /* Layout: three pages (Abrechnung, Trinkgeld, Verlauf) in one phone column, switched by a floating glass tab bar at the bottom */
@@ -1202,6 +1209,160 @@ function wire(c){
 }
 if(document.readyState==="loading")addEventListener("DOMContentLoaded",refresh);else refresh();
 setTimeout(refresh,300);
+})();
+</script>
+<!-- laden-v77 Bewegung: 1 Knopf gibt nach, 2 Kachel wird zur Seite, 3 Zahlen rollen, 4 Haken/Fortschritt, 5 Karten klappen weich, 6 Halten zum Bestätigen.
+     Alles nur über Ereignisse (kein Dauer-Timer), verändert keine gespeicherten Daten. „Bewegung reduzieren“ schaltet 1–5 ab; 6 bleibt als Schutz. -->
+<style>
+.bw-ov{position:fixed;z-index:9990;pointer-events:none;box-sizing:border-box}
+.bw-hold{position:fixed;z-index:9991;pointer-events:none;border-radius:12px;overflow:hidden}
+.bw-hold i{position:absolute;inset:0;background:var(--bad,#F08C7A);opacity:.32;transform:scaleX(0);transform-origin:left}
+.bw-tip{position:fixed;z-index:9992;pointer-events:none;left:50%;transform:translateX(-50%);background:rgba(20,18,16,.92);color:#EFE7DF;font:600 14px/1.2 "Helvetica Neue",Helvetica,Arial,sans-serif;padding:10px 14px;border-radius:12px;white-space:nowrap}
+.zar{transition:transform .45s cubic-bezier(.3,1.5,.5,1)!important}
+@media (prefers-reduced-motion:reduce){.zar{transition:none!important}}
+</style>
+<script>
+(function(){
+var D=document,H=D.documentElement,PAGE=(location.pathname.split("/").pop()||"index.html").replace(/\?.*$/,"");if(PAGE.indexOf(".")<0)PAGE="index.html";
+var RM=matchMedia("(prefers-reduced-motion: reduce)");function calm(){return RM.matches}
+var SPRING="cubic-bezier(.3,1.6,.5,1)",EASE="cubic-bezier(.2,.85,.25,1)";
+function vis(el){if(!el||!el.isConnected)return false;var r=el.getBoundingClientRect();return r.width>0&&r.height>0}
+function css(el,p){return getComputedStyle(el).getPropertyValue(p).trim()}
+function ov(r,rad,bg){var o=D.createElement("div");o.className="bw-ov";o.style.cssText="left:"+r.left+"px;top:"+r.top+"px;width:"+r.width+"px;height:"+r.height+"px;border-radius:"+rad+";background:"+bg;D.body.appendChild(o);return o}
+function bgOf(){return getComputedStyle(D.body).backgroundColor||css(H,"--bg")||"#242220"}
+
+/* ---------- 6 Halten zum Bestätigen ---------- */
+// t = Knopf, der gehalten werden muss; y = Rückfrage-Knopf, der danach von selbst bestätigt wird; c = eingebaute confirm()-Frage überspringen
+var HOLDS={
+ "roestplan.html":[{t:"button.del[data-del]",y:"button[data-delyes]"},{t:"#clearBtn"},{t:"#clearBtn0"}],
+ "abpackhilfe.html":[{t:'button[data-del][aria-label="Löschen"]',y:"button[data-delyes]"},{t:"button[data-ldel]",y:"button[data-ldelyes]"},{t:"button[data-kdel]",c:1}],
+ "tagesabschluss.html":[{t:"button.danger[data-del]",y:"#shB button.danger"},{t:'button[data-old="del"]'}],
+ "wartung.html":[{t:"#eDel",y:"#eDelYes"}]
+}[PAGE]||[];
+var HOLD_MS=900,hb=null,hcfg=null,hT=null,hBox=null,hPass=false,hDown=0;
+function holdCfg(el){if(!el||!el.closest)return null;var b=el.closest("button");if(!b||b.disabled)return null;for(var i=0;i<HOLDS.length;i++)if(b.matches(HOLDS[i].t))return{b:b,c:HOLDS[i]};return null}
+function tip(txt,r){var t=D.createElement("div");t.className="bw-tip";t.textContent=txt;t.style.top=Math.max(12,r.top-48)+"px";D.body.appendChild(t);
+ t.animate([{opacity:0,transform:"translateX(-50%) translateY(6px)"},{opacity:1,transform:"translateX(-50%)"}],{duration:160,fill:"forwards"});
+ setTimeout(function(){t.animate([{opacity:1},{opacity:0}],{duration:200,fill:"forwards"}).onfinish=function(){t.remove()}},1100)}
+function holdEnd(early){clearTimeout(hT);hT=null;if(hBox){var bx=hBox;hBox=null;
+ if(early){var f=bx.firstChild,a=f.getAnimations()[0];if(a)a.pause();f.animate([{transform:getComputedStyle(f).transform},{transform:"scaleX(0)"}],{duration:200,easing:"ease-out",fill:"forwards"}).onfinish=function(){bx.remove()}}
+ else bx.animate([{opacity:1},{opacity:0}],{duration:250,fill:"forwards"}).onfinish=function(){bx.remove()}}
+ if(hb){hb.style.removeProperty("-webkit-user-select");hb=null}}
+function holdFire(b,c){hPass=true;var oc=window.confirm;if(c.c)window.confirm=function(){return true};
+ try{b.click()}finally{hPass=false;window.confirm=oc}
+ if(c.y){var r0=b.getBoundingClientRect(),n=0;(function look(){var ys=[].slice.call(D.querySelectorAll(c.y)).filter(vis);
+  if(ys.length){ys.sort(function(a,z){return Math.abs(a.getBoundingClientRect().top-r0.top)-Math.abs(z.getBoundingClientRect().top-r0.top)});ys[0].click();return}
+  if(++n<8)requestAnimationFrame(look)})()}}
+D.addEventListener("pointerdown",function(e){var h=holdCfg(e.target);if(!h)return;if(e.pointerType==="mouse"&&e.button!==0)return;
+ holdEnd(true);hb=h.b;hcfg=h.c;hDown=Date.now();var r=hb.getBoundingClientRect();
+ hBox=D.createElement("div");hBox.className="bw-hold";hBox.style.cssText="left:"+r.left+"px;top:"+r.top+"px;width:"+r.width+"px;height:"+r.height+"px;border-radius:"+(css(hb,"border-radius")||"12px");
+ hBox.appendChild(D.createElement("i"));D.body.appendChild(hBox);hBox.firstChild.animate([{transform:"scaleX(0)"},{transform:"scaleX(1)"}],{duration:HOLD_MS,easing:"linear",fill:"forwards"});
+ var b=hb,c=hcfg;hT=setTimeout(function(){hT=null;holdEnd(false);try{navigator.vibrate&&navigator.vibrate(15)}catch(z){}holdFire(b,c)},HOLD_MS)},true);
+D.addEventListener("pointermove",function(e){if(!hb)return;var r=hb.getBoundingClientRect(),m=24;if(e.clientX<r.left-m||e.clientX>r.right+m||e.clientY<r.top-m||e.clientY>r.bottom+m)holdEnd(true)},true);
+["pointerup","pointercancel"].forEach(function(n){D.addEventListener(n,function(){if(hT){var b=hb;holdEnd(true);if(b&&vis(b))tip("Zum Bestätigen gedrückt halten",b.getBoundingClientRect())}},true)});
+D.addEventListener("scroll",function(){if(hT)holdEnd(true)},{passive:true,capture:true});
+D.addEventListener("contextmenu",function(e){if(holdCfg(e.target))e.preventDefault()},true);
+// Normales Antippen löst diese Knöpfe nicht mehr aus. Ohne vorheriges Berühren (Tastatur, VoiceOver) geht es weiter wie bisher.
+D.addEventListener("click",function(e){if(hPass||!e.isTrusted)return;var h=holdCfg(e.target);if(!h)return;if(Date.now()-hDown<3000){e.preventDefault();e.stopImmediatePropagation()}},true);
+
+if(calm())return;
+
+/* ---------- 1 Knopf gibt nach ---------- */
+var PRESS="button,a.tile,a.week,.tl,[role=button],label.btn,summary,.zh";
+var pEl=null,pAnim=null,pS=1;
+function pressable(t){var el=t&&t.closest&&t.closest(PRESS);if(!el||el.disabled)return null;if(el.closest("nav,.lgx,.tabs,.bw-ov"))return null;if(el.closest(".drag,[data-drag]"))return null;return el}
+function release(){if(!pEl)return;var el=pEl;pEl=null;if(pAnim)pAnim.cancel();
+ if(el.isConnected)el.animate([{scale:String(pS)},{scale:"1"}],{duration:340,easing:SPRING})}
+D.addEventListener("pointerdown",function(e){if(e.pointerType==="mouse"&&e.button!==0)return;var el=pressable(e.target);if(!el)return;release();
+ var r=el.getBoundingClientRect();if(r.height>220)return;pS=Math.max(.95,1-Math.min(.05,7/Math.max(r.width,1)));pEl=el;
+ pAnim=el.animate([{scale:"1"},{scale:String(pS)}],{duration:90,easing:"ease-out",fill:"forwards"})},true);
+["pointerup","pointercancel","dragstart"].forEach(function(n){D.addEventListener(n,release,true)});
+D.addEventListener("pointermove",function(e){if(!pEl)return;var r=pEl.getBoundingClientRect();if(e.clientX<r.left-20||e.clientX>r.right+20||e.clientY<r.top-20||e.clientY>r.bottom+20)release()},true);
+D.addEventListener("scroll",function(){release()},{passive:true,capture:true});
+
+/* ---------- 2 Kachel wird zur Seite ---------- */
+function rad(el){return css(el,"border-radius")||"16px"}
+function grow(el,then){var r=el.getBoundingClientRect(),o=ov(r,rad(el),bgOf()),W=innerWidth,Hh=innerHeight;
+ o.style.left=o.style.top="0";o.style.width=W+"px";o.style.height=Hh+"px";
+ var cp=function(t,ri,b,l,rr){return"inset("+t+"px "+ri+"px "+b+"px "+l+"px round "+rr+")"};
+ o.style.borderRadius="0";
+ var a=o.animate([{clipPath:cp(r.top,W-r.right,Hh-r.bottom,r.left,rad(el)),opacity:.6},{clipPath:cp(0,0,0,0,"0px"),opacity:1}],{duration:330,easing:EASE,fill:"forwards"});
+ a.onfinish=function(){then(o)};return o}
+if(PAGE==="index.html"){
+ D.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a.tile,a.week");if(!a||e.defaultPrevented||e.metaKey||e.ctrlKey)return;var href=a.getAttribute("href");if(!href||!/\.html/.test(href))return;
+  e.preventDefault();try{sessionStorage.setItem("bw.in","1")}catch(z){}grow(a,function(){location.href=href})});
+ // Zurück zur Startseite: die Seite schrumpft in ihre Kachel zurück
+ var back=function(){var ref="";try{var u=new URL(D.referrer);if(u.origin===location.origin)ref=u.pathname.split("/").pop()}catch(z){}
+  if(!ref||ref==="index.html")return;var t=D.querySelector('a.tile[href="'+ref+'"]');if(!t||!vis(t))return;
+  var r=t.getBoundingClientRect();if(r.bottom<0||r.top>innerHeight)return;var W=innerWidth,Hh=innerHeight,o=ov({left:0,top:0,width:W,height:Hh},"0",bgOf());
+  o.animate([{clipPath:"inset(0px 0px 0px 0px round 0px)",opacity:1},{clipPath:"inset("+r.top+"px "+(W-r.right)+"px "+(Hh-r.bottom)+"px "+r.left+"px round "+rad(t)+")",opacity:0}],{duration:360,easing:EASE,fill:"forwards"}).onfinish=function(){o.remove()}};
+ if(D.readyState==="loading")D.addEventListener("DOMContentLoaded",back);else back();
+}
+addEventListener("pageshow",function(e){if(e.persisted)[].forEach.call(D.querySelectorAll(".bw-ov"),function(o){o.remove()})});
+// Lager: Bereichs-Kacheln öffnen sich aus der Kachel heraus (die Seite wechselt sofort, die Fläche blendet darüber aus)
+if(PAGE==="abpackhilfe.html")D.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest(".tl[data-lgo]");if(!t||!e.isTrusted)return;var r=t.getBoundingClientRect(),W=innerWidth,Hh=innerHeight;
+ var o=ov({left:0,top:0,width:W,height:Hh},"0",bgOf());var c0="inset("+r.top+"px "+(W-r.right)+"px "+(Hh-r.bottom)+"px "+r.left+"px round "+rad(t)+")";
+ o.animate([{clipPath:c0,opacity:1},{clipPath:"inset(0px 0px 0px 0px round 0px)",opacity:1,offset:.6},{clipPath:"inset(0px 0px 0px 0px round 0px)",opacity:0}],{duration:460,easing:EASE,fill:"forwards"}).onfinish=function(){o.remove()}},true);
+
+/* ---------- 3 Zahlen rollen ---------- */
+var NUM=/^([^\d]{0,14}?)([−-]?\d{1,3}(?:\.\d{3})+(?:,\d+)?|[−-]?\d+(?:,\d+)?)(.{0,26})$/,SKIP={SCRIPT:1,STYLE:1,TEXTAREA:1,INPUT:1,OPTION:1,SELECT:1,BUTTON:1,TITLE:1};
+var tw=new WeakMap();
+function parse(s){var m=NUM.exec(s.trim());if(!m||/[:\/]/.test(m[1]+m[3])||/^[.,]?\d/.test(m[3]))return null;var n=m[2].replace(/−/,"-"),dec=(n.split(",")[1]||"").length;
+ return{p:m[1],s:m[3],v:parseFloat(n.replace(/\./g,"").replace(",",".")),d:dec,th:/\.\d{3}/.test(n),neg:m[2].charAt(0)==="−"}}
+function fmt(o,v){var s=Math.abs(v).toFixed(o.d).replace(".",",");if(o.th){var i=s.split(",");i[0]=i[0].replace(/\B(?=(\d{3})+(?!\d))/g,".");s=i.join(",")}return(v<0?(o.neg?"−":"-"):"")+s}
+function keyOf(n){var p=[],el=n.parentNode,lim=0;while(el&&el!==D.body&&lim++<12){var id=el.id,da="";if(!id)for(var i=0;i<el.attributes.length;i++){var a=el.attributes[i];if(a.name.indexOf("data-")===0){da=a.name+"="+a.value;break}}
+  if(id||da){p.push(id?"#"+id:"["+da+"]");break}var k=0,s=el;while((s=s.previousElementSibling))k++;p.push(el.tagName+k);el=el.parentNode}return p.join("<")}
+function scan(){var out={},w=D.createTreeWalker(D.body,NodeFilter.SHOW_TEXT,{acceptNode:function(n){var t=n.data;if(t.length>34||!/\d/.test(t))return 2;var pe=n.parentNode;if(!pe||SKIP[pe.tagName]||pe.closest("svg,nav,.bw-ov,[contenteditable]"))return 2;return 1}}),n,c=0;
+ while((n=w.nextNode())&&c<600){c++;var o=parse(tw.has(n)?tw.get(n).to:n.data);if(!o)continue;var r=n.parentNode.getBoundingClientRect();if(r.bottom<0||r.top>innerHeight||!r.width)continue;o.n=n;out[keyOf(n)]=o}return out}
+var before=null;
+function roll(n,a,b){var o0=tw.get(n);if(o0)cancelAnimationFrame(o0.raf);var t0=performance.now(),T=Math.min(650,320+Math.abs(b.v-a.v)*25),fin=b.p+fmt(b,b.v)+b.s,rec={to:fin,raf:0};tw.set(n,rec);
+ (function step(t){if(!n.isConnected){tw.delete(n);return}var k=Math.min(1,(t-t0)/T),e=1-Math.pow(1-k,3),v=a.v+(b.v-a.v)*e;
+  if(k<1){n.data=b.p+fmt(b,b.d?v:Math.round(v))+b.s;rec.raf=requestAnimationFrame(step)}else{n.data=fin;tw.delete(n)}})(t0)}
+function afterTap(){var b0=before;before=null;if(!b0)return;requestAnimationFrame(function(){var now=scan();for(var k in now){var a=b0[k],b=now[k];
+ if(!a||a.v===b.v||a.p!==b.p||a.s!==b.s||Math.abs(a.v-b.v)>1e5)continue;if(b.n.data!==b.p+fmt(b,b.v)+b.s)continue;roll(b.n,a,b)}})}
+if(PAGE!=="verkauf.html")D.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("nav"))return;before=scan();afterTap()},true);  // Zahlen: viele Werte, kaum Zähler -> aus, damit Antippen leicht bleibt
+
+/* ---------- 4 Haken zeichnet sich + Knopf zeigt Fortschritt ---------- */
+var OKS={
+ "abpackhilfe.html":"[data-zok],[data-ok],[data-cgok],[data-ckc],[data-spgo],form button[type=submit]",
+ "roestplan.html":"[data-edyes],#clearYes,#clearBare,#clearYes0,#clearBare0",
+ "wartung.html":"[data-doneat],#eSave",
+ "bruehbuch.html":'[data-a="ratesave"],[data-a="tipok"]',
+ "tagesabschluss.html":"#copyA,#copyT,#copyM"
+}[PAGE];
+var GOOD=css(H,"--good")||"#7FA35A";
+function check(r,rr,from){var o=ov(r,rr,GOOD);o.style.display="flex";o.style.alignItems="center";o.style.justifyContent="center";
+ o.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/></svg>';
+ var s=Math.min(r.height,48),cx=r.left+r.width/2-s/2,cy=r.top+r.height/2-s/2;
+ o.animate([{left:r.left+"px",top:r.top+"px",width:r.width+"px",height:r.height+"px",borderRadius:rr,opacity:from||0},{left:cx+"px",top:cy+"px",width:s+"px",height:s+"px",borderRadius:s/2+"px",opacity:1}],{duration:340,easing:SPRING,fill:"forwards"});
+ o.querySelector("path").animate([{strokeDashoffset:1},{strokeDashoffset:0}],{duration:300,delay:220,easing:"ease-out",fill:"forwards"});
+ setTimeout(function(){o.animate([{opacity:1,transform:"scale(1)"},{opacity:0,transform:"scale(.85)"}],{duration:260,fill:"forwards"}).onfinish=function(){o.remove()}},1050)}
+if(OKS)D.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest(OKS);if(!b||b.disabled||!vis(b))return;var r=b.getBoundingClientRect(),rr=rad(b);
+ requestAnimationFrame(function(){
+  // Knopf noch an seinem Platz: er selbst wird zum Haken. Sonst (Seite neu gezeichnet oder gescrollt) erscheint der Haken mittig, statt über fremdem Inhalt.
+  var q=b.isConnected&&b.getBoundingClientRect();if(q&&Math.abs(q.top-r.top)<4&&Math.abs(q.left-r.left)<4&&q.width>0)check(r,rr);
+  else{var s=64;check({left:innerWidth/2-s/2,top:innerHeight*.42-s/2,width:s,height:s},s/2+"px")}})},true);
+// Bericht/Datei laden: der Knopf wird zur Leiste, bis die Seite fertig gelesen hat
+var lastTap=null,lastTapAt=0;D.addEventListener("pointerdown",function(e){var t=e.target.closest&&e.target.closest("button,label,a,.tl");if(t){lastTap=t;lastTapAt=Date.now()}},true);
+D.addEventListener("change",function(e){var inp=e.target;if(!inp||inp.type!=="file"||!inp.files||!inp.files.length)return;
+ var t=null;if(inp.id)t=D.querySelector('label[for="'+inp.id+'"]');if(!vis(t))t=inp.closest("label");if(!vis(t)&&lastTap&&Date.now()-lastTapAt<120000&&vis(lastTap))t=lastTap;if(!vis(t)&&vis(inp))t=inp;if(!vis(t))return;
+ var r=t.getBoundingClientRect(),rr=rad(t),o=ov(r,rr,"rgba(255,255,255,.10)");o.style.overflow="hidden";var f=D.createElement("div");f.style.cssText="position:absolute;inset:0;background:"+GOOD+";opacity:.55;transform-origin:left;transform:scaleX(0)";o.appendChild(f);
+ var fa=f.animate([{transform:"scaleX(0)"},{transform:"scaleX(.85)"}],{duration:2600,easing:"cubic-bezier(.2,.7,.3,1)",fill:"forwards"}),done=false,quiet=null,seen=false;
+ var mo=new MutationObserver(function(){seen=true;clearTimeout(quiet);quiet=setTimeout(fin,500)});mo.observe(D.body,{childList:true,subtree:true,characterData:true});
+ var cap=setTimeout(fin,15000);
+ function fin(){if(done)return;done=true;mo.disconnect();clearTimeout(cap);clearTimeout(quiet);fa.pause();
+  f.animate([{transform:getComputedStyle(f).transform},{transform:"scaleX(1)"}],{duration:180,fill:"forwards"}).onfinish=function(){o.remove();if(seen)check(r,rr,1)}}},true);
+
+/* ---------- 5 Karten klappen weich auf ---------- */
+// Aufklappen: <details>, alte Zahlen-Karten (.zh) und Zeilen mit aria-expanded bzw. Verlauf-Köpfe. Bei Zeilen wächst die ganze Liste (sie wird neu gezeichnet).
+var TOG="[aria-expanded],.vh>button,#hist .head";
+function boxOf(t){var s=t.closest("summary");if(s)return s.parentNode;var z=t.closest(".zh");if(z)return z.parentNode;var g=t.closest(TOG);if(!g||g.closest("nav"))return null;
+ var b=g.parentNode;while(b&&b!==D.body&&!b.id)b=b.parentNode;if(!b||b===D.body||b.getBoundingClientRect().height>innerHeight*4)return null;return b}
+D.addEventListener("click",function(e){var box=e.target.closest&&boxOf(e.target);if(!box)return;var h0=box.getBoundingClientRect().height;
+ requestAnimationFrame(function(){if(!box.isConnected)return;var h1=box.getBoundingClientRect().height;if(Math.abs(h1-h0)<4)return;
+  var opening=h1>h0,ofl=box.style.overflow;box.style.overflow="clip";
+  box.animate([{height:h0+"px"},{height:h1+"px"}],{duration:opening?380:280,easing:EASE}).onfinish=function(){box.style.overflow=ofl};
+  if(opening&&(box.tagName==="DETAILS"||box.classList.contains("zk")))[].forEach.call(box.children,function(c){if(c.matches("summary,.zh,.zar"))return;c.animate([{opacity:0,transform:"translateY(-6px)"},{opacity:1,transform:"none"}],{duration:300,delay:60,easing:"ease-out",fill:"backwards"})})})},true);
 })();
 </script>
 </body></html>
