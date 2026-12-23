@@ -102,8 +102,19 @@ window.KERN = (() => {
 window.CROP = (() => {
   const K = "cropster.v1";
   const nb = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-  let C = null, ST = null;
-  const reset = () => { C = null; ST = null; };
+  let C = null, ST = null, AK = null;
+  const reset = () => { C = null; ST = null; AK = null; };
+  /* laden-v78: im Sortiment verknüpfte Namen (aka): Finca Frailes (Bericht) = Winterkaffee 2026 (Sortiment, Cropster) */
+  function aka() { if (AK) return AK; let A = {}; try { A = JSON.parse(localStorage.getItem("abpack.v1")) || {}; } catch (e) {}
+    const to = new Map(), grp = new Map();
+    (Array.isArray(A.sort) ? A.sort : []).forEach(x => { const c = nb(x.name); if (!c) return; const g = grp.get(c) || [x.name];
+      (Array.isArray(x.aka) ? x.aka : []).forEach(a => { const k = nb(a); if (k && k !== c) { to.set(k, x.name); g.push(a); } }); grp.set(c, g); to.set(c, x.name); });
+    return AK = { to, grp }; }
+  // alle Namen, unter denen diese Sorte vorkommen kann (Sortimentsname zuerst)
+  const names = n => { const K = aka(), c = K.to.get(nb(n)); return c ? K.grp.get(nb(c)) || [c] : [n]; };
+  // Jahreszahlen im Namen: „Winterkaffee 2027/2028“ ist nicht „Winterkaffee 2026“
+  const yrs = s => (String(s || "").match(/20\d\d/g) || []);
+  const yrClash = (a, b) => { const x = yrs(a), y = yrs(b); return x.length && y.length && !x.some(v => y.includes(v)); };
   function load() {
     if (C) return C;
     try { C = JSON.parse(localStorage.getItem(K)); } catch (e) { C = null; }
@@ -162,7 +173,7 @@ window.CROP = (() => {
   function sortOf(cn, L) {
     const k = nb(cn), m = load().map[k]; if (m != null) return m === "-" ? null : m;
     const f = k.split(" ")[0]; if (f.length < 3) return null;
-    return (L || sortNames()).find(n => nb(n).split(" ")[0] === f) || null;
+    return (L || sortNames()).find(n => nb(n).split(" ")[0] === f && !yrClash(cn, n)) || null;
   }
   function setMap(cn, sorte) { load(); C.map[nb(cn)] = sorte || "-"; return save(); }
   // Röstung mit plausiblem Gewicht (Ausreißer wie 49 % Verlust bleiben draußen)
@@ -205,9 +216,9 @@ window.CROP = (() => {
     const all = load().r, first = all.length ? all[0][1].slice(0, 10) : null, last = all.length ? all[all.length - 1][1].slice(0, 10) : null;
     return ST = { so, unk, wk, days, wd, skip, n: all.length, first, last, w0: first ? wIdx(first, base) : null, w1: last ? wIdx(last, base) : null, base, D };
   }
-  const find = (n, obj) => { const k = nb(n), ks = Object.keys(obj); return ks.find(x => nb(x) === k) || ks.find(x => nb(x).split(" ")[0] === k.split(" ")[0]) || null; };
+  const find = (n, obj) => { const k = nb(n), ks = Object.keys(obj), N = names(n).map(nb); return N.map(a => ks.find(x => nb(x) === a)).find(Boolean) || ks.find(x => nb(x).split(" ")[0] === k.split(" ")[0] && !yrClash(x, n)) || null; };
   function sort(n) { const S = stats(), k = find(n, S.so); return k ? S.so[k] : null; }
-  function vkSort(D, n) { const vs = D && Array.isArray(D.sorts) ? D.sorts : [], k = nb(n); return vs.find(x => nb(x.name) === k) || vs.find(x => nb(x.name).split(" ")[0] === k.split(" ")[0]) || null; }
+  function vkSort(D, n) { const vs = D && Array.isArray(D.sorts) ? D.sorts : [], k = nb(n), N = names(n).map(nb); return N.map(a => vs.find(x => nb(x.name) === a)).find(Boolean) || vs.find(x => nb(x.name).split(" ")[0] === k.split(" ")[0] && !yrClash(x.name, n)) || null; }
 
   /* Eigenbedarf (Tonnen, Mühlen, Kisten) = geröstet laut Cropster − verkauft laut Lightspeed, Schnitt der letzten 8 Berichtswochen.
      Regal-Schwankungen gleichen sich über 8 Wochen aus. Nur für Sorten mit Kiste/Silo sinnvoll. */
@@ -221,7 +232,7 @@ window.CROP = (() => {
   }
 
   /* Rohkaffee der letzten Röstung einer Sorte: [{n: Bohne, share}] aus „[PG-0037] Cerrado Lua Roxa Brazil (4 kg), …“ */
-  function lot(n) { const L = sortNames(), k = nb(n), r = load().r.slice().reverse().find(x => x[6] && (sortOf(x[2], L) && nb(sortOf(x[2], L)) === k));
+  function lot(n) { const L = sortNames(), k = nb(names(n)[0]), r = load().r.slice().reverse().find(x => x[6] && (sortOf(x[2], L) && nb(sortOf(x[2], L)) === k));
     if (!r) return null; const parts = []; r[6].split(/,\s*(?=\[)/).forEach(p => { const m = p.match(/^\s*(?:\[([^\]]+)\])?\s*(.*?)\s*\(([\d.,]+)\s*kg\)\s*$/); if (m) parts.push({ id: m[1] || "", n: m[2].trim(), kg: +m[3].replace(",", ".") }); });
     const t = parts.reduce((a, x) => a + x.kg, 0); return t > 0 ? parts.map(x => ({ id: x.id, n: x.n, share: x.kg / t })) : null; }
   /* Röstungen eines Tages je Sorte (für „Geröstet ✓“) */
@@ -1260,7 +1271,9 @@ function bookRoast() {
   let CG = null; try { CG = JSON.parse(localStorage.getItem("chargen.v1")); } catch (_) {}
   if (RO.crop && CG && CG.days && CG.days[RO.crop]) { A.conf[key] = RO.crop; try { localStorage.setItem("abpack.v1", JSON.stringify(A)); } catch (_) {} SI = null; return `${dn(RO.d)}: Die Chargen stehen schon aus Cropster im Lager, Rösttag ist bestätigt.`; }
   const d = RO.date || todayIso(), rows = RO.rows.filter(r => r.c > 0), add = {};
-  rows.forEach(r => { const w = A.wait[r.n] || (A.wait[r.n] = { roh: 0 }); w.roh = Math.round(((+w.roh || 0) + r.c * r.size) * 1000) / 1000; w.d = d; add[r.n] = (add[r.n] || 0) + r.c * r.size; });
+  // laden-v78: unter dem Namen aus dem Sortiment buchen (Bericht-Name verknüpft, z. B. Finca Frailes = Winterkaffee 2026), sonst stünde die Sorte im Lager doppelt
+  const can = n => { const p = sortimentInfo().sort.get(normN(n)); return p && p.name ? p.name : n; };
+  rows.forEach(r => { const k = can(r.n), w = A.wait[k] || (A.wait[k] = { roh: 0 }); w.roh = Math.round(((+w.roh || 0) + r.c * r.size) * 1000) / 1000; w.d = d; add[k] = (add[k] || 0) + r.c * r.size; });
   A.conf[key] = d;
   A.log.unshift({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), n: Date.now(), d, t: "roast", key, add, txt: "Rösttag " + dn(RO.d) + " bestätigt", sub: rows.map(r => r.n.split(" ")[0] + " " + r.c + "×").join(" · ") });
   try { localStorage.setItem("abpack.v1", JSON.stringify(A)); } catch (_) { return "Speichern hat nicht geklappt, der Speicher ist voll."; }

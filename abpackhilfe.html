@@ -387,6 +387,11 @@ details.set .pr{margin-top:8px}
 .akl{display:flex;flex-direction:column;gap:2px;margin-top:6px}
 .akr{display:flex;flex-direction:column;gap:6px;padding:8px 0;border-top:1px solid var(--line)}
 .akr span{font-weight:600;font-size:15px}
+/* laden-v78: andere Namen im Profil */
+.akf{display:flex;flex-direction:column;gap:8px;padding:10px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.akf .t{font-size:15px;font-weight:600}.akf .t small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+.akf .akn{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:15px;min-height:40px}
+.akf .akn button{min-height:40px}
 select.sosel{width:100%;font:inherit;font-size:17px;min-height:48px;border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);padding:0 12px}
 .chb .res{margin:0;font-size:15px;color:var(--ink2)}.chb .res b{font-size:24px;color:var(--ink);font-variant-numeric:tabular-nums}
 .lk{border:0;background:none;padding:0 0 0 4px;min-height:0;font-size:12px;font-weight:600;color:var(--accent)}
@@ -627,8 +632,19 @@ window.KERN = (() => {
 window.CROP = (() => {
   const K = "cropster.v1";
   const nb = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-  let C = null, ST = null;
-  const reset = () => { C = null; ST = null; };
+  let C = null, ST = null, AK = null;
+  const reset = () => { C = null; ST = null; AK = null; };
+  /* laden-v78: im Sortiment verknüpfte Namen (aka): Finca Frailes (Bericht) = Winterkaffee 2026 (Sortiment, Cropster) */
+  function aka() { if (AK) return AK; let A = {}; try { A = JSON.parse(localStorage.getItem("abpack.v1")) || {}; } catch (e) {}
+    const to = new Map(), grp = new Map();
+    (Array.isArray(A.sort) ? A.sort : []).forEach(x => { const c = nb(x.name); if (!c) return; const g = grp.get(c) || [x.name];
+      (Array.isArray(x.aka) ? x.aka : []).forEach(a => { const k = nb(a); if (k && k !== c) { to.set(k, x.name); g.push(a); } }); grp.set(c, g); to.set(c, x.name); });
+    return AK = { to, grp }; }
+  // alle Namen, unter denen diese Sorte vorkommen kann (Sortimentsname zuerst)
+  const names = n => { const K = aka(), c = K.to.get(nb(n)); return c ? K.grp.get(nb(c)) || [c] : [n]; };
+  // Jahreszahlen im Namen: „Winterkaffee 2027/2028“ ist nicht „Winterkaffee 2026“
+  const yrs = s => (String(s || "").match(/20\d\d/g) || []);
+  const yrClash = (a, b) => { const x = yrs(a), y = yrs(b); return x.length && y.length && !x.some(v => y.includes(v)); };
   function load() {
     if (C) return C;
     try { C = JSON.parse(localStorage.getItem(K)); } catch (e) { C = null; }
@@ -687,7 +703,7 @@ window.CROP = (() => {
   function sortOf(cn, L) {
     const k = nb(cn), m = load().map[k]; if (m != null) return m === "-" ? null : m;
     const f = k.split(" ")[0]; if (f.length < 3) return null;
-    return (L || sortNames()).find(n => nb(n).split(" ")[0] === f) || null;
+    return (L || sortNames()).find(n => nb(n).split(" ")[0] === f && !yrClash(cn, n)) || null;
   }
   function setMap(cn, sorte) { load(); C.map[nb(cn)] = sorte || "-"; return save(); }
   // Röstung mit plausiblem Gewicht (Ausreißer wie 49 % Verlust bleiben draußen)
@@ -730,9 +746,9 @@ window.CROP = (() => {
     const all = load().r, first = all.length ? all[0][1].slice(0, 10) : null, last = all.length ? all[all.length - 1][1].slice(0, 10) : null;
     return ST = { so, unk, wk, days, wd, skip, n: all.length, first, last, w0: first ? wIdx(first, base) : null, w1: last ? wIdx(last, base) : null, base, D };
   }
-  const find = (n, obj) => { const k = nb(n), ks = Object.keys(obj); return ks.find(x => nb(x) === k) || ks.find(x => nb(x).split(" ")[0] === k.split(" ")[0]) || null; };
+  const find = (n, obj) => { const k = nb(n), ks = Object.keys(obj), N = names(n).map(nb); return N.map(a => ks.find(x => nb(x) === a)).find(Boolean) || ks.find(x => nb(x).split(" ")[0] === k.split(" ")[0] && !yrClash(x, n)) || null; };
   function sort(n) { const S = stats(), k = find(n, S.so); return k ? S.so[k] : null; }
-  function vkSort(D, n) { const vs = D && Array.isArray(D.sorts) ? D.sorts : [], k = nb(n); return vs.find(x => nb(x.name) === k) || vs.find(x => nb(x.name).split(" ")[0] === k.split(" ")[0]) || null; }
+  function vkSort(D, n) { const vs = D && Array.isArray(D.sorts) ? D.sorts : [], k = nb(n), N = names(n).map(nb); return N.map(a => vs.find(x => nb(x.name) === a)).find(Boolean) || vs.find(x => nb(x.name).split(" ")[0] === k.split(" ")[0] && !yrClash(x.name, n)) || null; }
 
   /* Eigenbedarf (Tonnen, Mühlen, Kisten) = geröstet laut Cropster − verkauft laut Lightspeed, Schnitt der letzten 8 Berichtswochen.
      Regal-Schwankungen gleichen sich über 8 Wochen aus. Nur für Sorten mit Kiste/Silo sinnvoll. */
@@ -746,7 +762,7 @@ window.CROP = (() => {
   }
 
   /* Rohkaffee der letzten Röstung einer Sorte: [{n: Bohne, share}] aus „[PG-0037] Cerrado Lua Roxa Brazil (4 kg), …“ */
-  function lot(n) { const L = sortNames(), k = nb(n), r = load().r.slice().reverse().find(x => x[6] && (sortOf(x[2], L) && nb(sortOf(x[2], L)) === k));
+  function lot(n) { const L = sortNames(), k = nb(names(n)[0]), r = load().r.slice().reverse().find(x => x[6] && (sortOf(x[2], L) && nb(sortOf(x[2], L)) === k));
     if (!r) return null; const parts = []; r[6].split(/,\s*(?=\[)/).forEach(p => { const m = p.match(/^\s*(?:\[([^\]]+)\])?\s*(.*?)\s*\(([\d.,]+)\s*kg\)\s*$/); if (m) parts.push({ id: m[1] || "", n: m[2].trim(), kg: +m[3].replace(",", ".") }); });
     const t = parts.reduce((a, x) => a + x.kg, 0); return t > 0 ? parts.map(x => ({ id: x.id, n: x.n, share: x.kg / t })) : null; }
   /* Röstungen eines Tages je Sorte (für „Geröstet ✓“) */
@@ -1193,8 +1209,8 @@ function renderV(){AN();
   let h="",cur=null;
   B.forEach(x=>{const k=kwOf(x.d),key=k.y+"-"+k.w;if(key!==cur){cur=key;h+=`<h3>KW ${k.w}${k.y!==new Date().getFullYear()?" / "+k.y:""}</h3>`}
     if(x.l){const l=x.l,kg=l.t==="roast"?Object.values(l.add||{}).reduce((a,v)=>a+v,0):l.roh;
-      h+=`<div class="vl"><i class="dot" style="background:${l.t==="roast"?"var(--accent)":l.t==="pack"?"var(--good)":"var(--muted)"}"></i><span class="t">${esc(l.txt)}<small>${esc(dFmt(l.d))}${l.sub?" · "+esc(l.sub):""}</small></span>${l.t==="reg"?`<span class="v m">Inventur</span>`:l.t==="chk"?`<span class="v m">Check</span>`:l.t==="korr"?`<span class="v m">= ${f1(l.kg)} kg</span>`:`<span class="v${l.t==="roast"?" p":""}">${l.t==="roast"?"+":"−"}${f1(kg)} kg roh</span>`}<button type="button" data-ldel="${l.id}" aria-label="Zurücknehmen">×</button></div>`;
-      if(askL===l.id)h+=`<div class="ask"><span>Zurücknehmen? Die Mengen werden zurückgerechnet${l.bid?", die Buchung im Lager auch":""}.</span><div class="btns"><button type="button" data-ldelno="1">Abbrechen</button><button type="button" class="primary" data-ldelyes="${l.id}">Zurücknehmen</button></div></div>`;return}
+      h+=`<div class="vl"><i class="dot" style="background:${l.t==="roast"?"var(--accent)":l.t==="pack"?"var(--good)":"var(--muted)"}"></i><span class="t">${esc(l.txt)}<small>${esc(dFmt(l.d))}${l.sub?" · "+esc(l.sub):""}</small></span>${l.t==="reg"?`<span class="v m">Inventur</span>`:l.t==="chk"?`<span class="v m">Check</span>`:l.t==="aka"?`<span class="v m">Namen</span>`:l.t==="korr"?`<span class="v m">= ${f1(l.kg)} kg</span>`:`<span class="v${l.t==="roast"?" p":""}">${l.t==="roast"?"+":"−"}${f1(kg)} kg roh</span>`}<button type="button" data-ldel="${l.id}" aria-label="Zurücknehmen">×</button></div>`;
+      if(askL===l.id)h+=`<div class="ask"><span>${l.t==="aka"?"Zurücknehmen? Die Namen werden wieder getrennt gebucht und die Verknüpfung im Sortiment gelöst.":`Zurücknehmen? Die Mengen werden zurückgerechnet${l.bid?", die Buchung im Lager auch":""}.`}</span><div class="btns"><button type="button" data-ldelno="1">Abbrechen</button><button type="button" class="primary" data-ldelyes="${l.id}">Zurücknehmen</button></div></div>`;return}
     const b=x.b,s=silo(b.silo),v=b.t==="rein"?`<span class="v p">+${f1(b.kg)} kg</span>`:b.t==="stand"?`<span class="v m">= ${f1(b.kg)} kg</span>`:`<span class="v">−${f1(b.kg)} kg</span>`;
     const ex=b.t==="stand"&&b._diff!=null&&Math.abs(b._diff)>=.05?(b._diff>0?` · ${f1(b._diff)} kg verbraucht`:` · ${f1(-b._diff)} kg mehr als erwartet`):"";
     h+=`<div class="ve"><span class="t">${esc(T[b.t])} · ${esc(s?s.name:"?")}<small>${esc(dFmt(b.d))}${ex}${b.note?" · "+esc(b.note):""}</small></span>${v}<button type="button" data-del="${b.id}" aria-label="Löschen">×</button></div>`;
@@ -1398,7 +1414,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("#chN button,#eig
 const AK="abpack.v1";
 const rLoad=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 let A=rLoad(AK);if(!A||typeof A!=="object")A={v:1};
-const AN=()=>{A.sort=A.sort||[];A.reg=A.reg||{};A.wait=A.wait||{};A.conf=A.conf||{};A.loss=A.loss||{};A.log=A.log||[];A.pw=A.pw||{key:"",p:{}};if(!A.regMig)regMig();const m=new Map();A.sort.forEach(x=>{const c=norm0(x.name);(Array.isArray(x.aka)?x.aka:[]).forEach(a=>{const k=norm0(a);if(k&&c&&k!==c)m.set(k,c)})});AKA=m;return A};
+const AN=()=>{A.sort=A.sort||[];A.reg=A.reg||{};A.wait=A.wait||{};A.conf=A.conf||{};A.loss=A.loss||{};A.log=A.log||[];A.pw=A.pw||{key:"",p:{}};if(!A.regMig)regMig();const m=new Map();A.sort.forEach(x=>{const c=norm0(x.name);(Array.isArray(x.aka)?x.aka:[]).forEach(a=>{const k=norm0(a);if(k&&c&&k!==c)m.set(k,c)})});AKA=m;akaMerge();return A};
 // einmalig: Tonnen von vor v28 hatten 10 kg; richtig ist das Röstgewicht von 2 Chargen
 function tonMig(){AN();if(A.tonMig)return;A.tonMig=1;const k=tonKg(),bids={};
   commit(s=>{const z=s.list.find(y=>y.id==="panea");if(z&&z.ton)z.ton.forEach(t=>{if(t.kg===10){t.kg=k;bids[t.b]=(bids[t.b]||0)+1}});
@@ -1419,6 +1435,36 @@ const norm0=s=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase
 // laden-v41: im Sortiment verknüpfte Namen (aka) zählen überall als dieselbe Sorte
 let AKA=new Map();
 const norm=s=>{const n=norm0(s);return AKA.get(n)||n};
+/* laden-v78: Heißt ein Kaffee im Bericht anders (im Sortiment verknüpft, aka), wird alles auf den Sortimentsnamen gebucht.
+   Schon getrennt gebuchte Kisten, Tüten und Röstverlust werden einmal zusammengelegt (Summen bleiben gleich).
+   Vorher: ganzer alter Stand unter abpack.vor78 (einmal, ist in der Sicherung). Im Verlauf steht „Namen zusammengeführt“, Löschen dort nimmt es zurück und löst die Verknüpfung. */
+const canon=n=>{const k=norm(n);if(!k)return n;const x=(A.sort||[]).find(y=>norm0(y.name)===k);return x?x.name:n};
+const r3=v=>Math.round(v*1000)/1000;
+let AKM=false;
+function akaMaps(init){if(init){A.pw=A.pw||{key:"",p:{}};A.pw.p=A.pw.p||{};A.lossC=A.lossC||{};A.lossM=A.lossM||{};A.regD=A.regD||{}}
+  return{wait:A.wait||{},reg:A.reg||{},pw:(A.pw&&A.pw.p)||{},loss:A.loss||{},lossC:A.lossC||{},lossM:A.lossM||{},regD:A.regD||{}}}
+function akaMerge(){if(AKM||!AKA.size||!Array.isArray(A.sort))return;
+  const C=new Map();A.sort.forEach(x=>C.set(norm0(x.name),x.name));const pairs=new Map();
+  Object.values(akaMaps(false)).forEach(m=>Object.keys(m).forEach(n=>{const c=AKA.get(norm0(n)),to=c&&C.get(c);if(to&&to!==n)pairs.set(n,to)}));
+  if(!pairs.size)return;AKM=true;
+  try{if(!localStorage.getItem("abpack.vor78"))localStorage.setItem("abpack.vor78",JSON.stringify(A))}catch(e){}
+  const M=akaMaps(true);
+  const cl=v=>v==null?null:JSON.parse(JSON.stringify(v)),prev={},sub=[];
+  pairs.forEach((to,n)=>{const P=prev[n]={to};Object.entries(M).forEach(([k,m])=>{P[k]=[cl(m[n]),cl(m[to])]});
+    const w=M.wait[n];if(w){const b=M.wait[to];if(b){b.roh=r3((+b.roh||0)+(+w.roh||0));if(w.d&&(!b.d||w.d>b.d))b.d=w.d}else M.wait[to]={roh:r3(+w.roh||0),d:w.d};delete M.wait[n]}
+    ["reg","pw"].forEach(k=>{const a=M[k][n];if(!a)return;const b=M[k][to]||(M[k][to]={p1:0,p2:0});b.p1=(b.p1|0)+(a.p1|0);b.p2=(b.p2|0)+(a.p2|0);delete M[k][n]});
+    ["loss","lossC","lossM"].forEach(k=>{if(M[k][n]==null)return;if(M[k][to]==null)M[k][to]=M[k][n];delete M[k][n]});
+    if(M.regD[n]){if(!M.regD[to]||M.regD[n]>M.regD[to])M.regD[to]=M.regD[n];delete M.regD[n]}
+    const wr=P.wait[0],rg=P.reg[0];sub.push(`„${n}“ → ${to}`+(wr?` · ${kgT(+wr.roh||0)} kg roh`:"")+(rg&&((rg.p1|0)||(rg.p2|0))?` · ${rg.p2|0} × 250 g, ${rg.p1|0} × 1 kg`:""))});
+  A.log.unshift({id:uid(),n:Date.now(),d:today(),t:"aka",prev,txt:"Namen zusammengeführt",sub:sub.join(" · ")});
+  aSave();AKM=false}
+// Rückgängig: was umgebucht wurde, zurück unter den alten Namen (Abzug beim Sortimentsnamen), Verknüpfung lösen
+function akaUndo(l){const M=akaMaps(true);Object.entries(l.prev||{}).forEach(([n,P])=>{const to=P.to;
+    const wa=P.wait&&P.wait[0];if(wa){const b=M.wait[to];if(b){b.roh=r3((+b.roh||0)-(+wa.roh||0));if(P.wait[1]&&P.wait[1].d)b.d=P.wait[1].d;if(b.roh<.01)delete M.wait[to]}M.wait[n]=wa}
+    ["reg","pw"].forEach(k=>{const a=P[k]&&P[k][0];if(!a)return;const b=M[k][to];if(b){b.p1=Math.max(0,(b.p1|0)-(a.p1|0));b.p2=Math.max(0,(b.p2|0)-(a.p2|0));if(!P[k][1]&&!b.p1&&!b.p2)delete M[k][to]}M[k][n]=a});
+    ["loss","lossC","lossM","regD"].forEach(k=>{const a=P[k]||[null,null];if(a[0]!=null)M[k][n]=a[0];if(a[1]==null)delete M[k][to];else M[k][to]=a[1]});
+    const x=A.sort.find(y=>y.name===to);if(x&&Array.isArray(x.aka))x.aka=x.aka.filter(y=>norm0(y)!==norm0(n))});
+  if(l.prof){const p=l.prof;A.sort.forEach(y=>{if(Array.isArray(y.aka))y.aka=y.aka.filter(a=>norm0(a)!==norm0(p.name)&&!(p.aka||[]).some(b=>norm0(b)===norm0(a)))});if(!A.sort.some(y=>norm0(y.name)===norm0(p.name)))A.sort.push(p);const x=A.sort.find(y=>y.name===l.to);if(x)(l.fill||[]).forEach(k=>{if(x[k]===p[k])x[k]=""})}}
 const kgT=v=>(Math.round(v*100)/100).toLocaleString("de-DE",{maximumFractionDigits:2});
 const nB=kg=>Math.max(0,Math.floor(kg+1e-9)),nS=kg=>Math.max(0,Math.floor(kg/.25+1e-9));
 const RIPE=14;
@@ -1444,8 +1490,8 @@ let KO=null;
 let WD=null,openS=null,lossOpen=null,PS={},rcDay=null,RC={},askL=null;
 function rowsW(){
   AN();if(A.pw.key!==WD.wk){A.pw={key:WD.wk,p:{}};aSave()}
-  const names=[...new Set(WD.sorts.map(s=>s.n).concat(Object.keys(A.wait).filter(n=>A.wait[n].roh>.001)))];
-  return names.map(n=>{const s=WD.sorts.find(x=>x.n===n),g=WD.geb(n),p=A.pw.p[n]||{p1:0,p2:0},w=A.wait[n]||{roh:0},loss=A.loss[n]!=null?A.loss[n]:WD.loss;
+  const names=[...new Set(WD.sorts.map(s=>canon(s.n)).concat(Object.keys(A.wait).filter(n=>A.wait[n].roh>.001).map(canon)))];
+  return names.map(n=>{const s=WD.sorts.find(x=>x.n===n)||WD.sorts.find(x=>norm(x.n)===norm(n)),g=WD.geb(n),p=A.pw.p[n]||{p1:0,p2:0},w=A.wait[n]||{roh:0},loss=A.loss[n]!=null?A.loss[n]:WD.loss;
     // gezähltes Regal bekannt (Wochen-Check/Inventur): Fehlt = Ziel − was im Regal steht; sonst wie bisher verkaufte Tüten der Berichtswoche
     const t=WD.tgt?WD.tgt(n):null,rk=Object.keys(A.reg).find(x=>norm(x)===norm(n)),rg=rk?A.reg[rk]:null,cnt=!!(t&&rg&&lastCount(rk)),r1=cnt?rg.p1|0:p.p1,r2=cnt?rg.p2|0:p.p2;
     const n1=cnt?t.t1:g?g.n1:null,n2=cnt?t.t2:g?g.n2:null,needKg=n1!=null?n1+n2*.25:(s?s.g/1000:0),pk=cnt?Math.min(needKg,r1+r2*.25):p.p1+p.p2*.25;
@@ -1559,7 +1605,7 @@ function cgPR(){if(!window.CROP||!CROP.stats().n)return[];AN();
 function cgImport(){return; // laden-v54: nichts mehr automatisch einbuchen, siehe renderCmp()
   if(!window.CROP||!CROP.stats().n)return;AN();const L=cgList(),conf=new Set(Object.values(A.conf));let ch=false;
   [...new Set(L.map(x=>x.d))].sort().forEach(d=>{if(CG.days[d])return;CG.days[d]=1;ch=true;if(conf.has(d))return;
-    const add={};L.filter(x=>x.d===d&&x.n).forEach(x=>{const k=wKey(x.n)||x.n,w=A.wait[k]||(A.wait[k]={roh:0});w.roh=Math.round((w.roh+x.g)*1000)/1000;w.d=d;add[k]=Math.round(((add[k]||0)+x.g)*1000)/1000});
+    const add={};L.filter(x=>x.d===d&&x.n).forEach(x=>{const k=wKey(x.n)||canon(x.n),w=A.wait[k]||(A.wait[k]={roh:0});w.roh=Math.round((w.roh+x.g)*1000)/1000;w.d=d;add[k]=Math.round(((add[k]||0)+x.g)*1000)/1000});
     if(!Object.keys(add).length)return;const key="crop#"+d;A.conf[key]=d;
     A.log.unshift({id:uid(),n:Date.now(),d,t:"roast",key,add,txt:"Röstung aus Cropster übernommen",sub:Object.keys(add).map(n=>n.split(" ")[0]+" "+L.filter(x=>x.d===d&&x.n&&(wKey(x.n)||x.n)===n).length+"×").join(" · ")});aSave()});
   if(ch)cgSave()}
@@ -1601,7 +1647,7 @@ function cgActHtml(L){const q=cgSel(L),si=q.one?siloFor(q.one):null,pan=si&&si.i
 function cgBook(L){const q=cgSel(L),k=CGA.k,d=today();AN();
   if(k==="lose"){q.S.forEach(x=>CG.b[x.id]={s:"lose",d});cgSave();return q.S.length+" Chargen als lose im Regal markiert."}
   if(k==="m2"&&!q.one&&q.S.length){let msg="";q.ns.forEach(nn=>{const sub=q.S.filter(x=>x.n===nn);SEL.clear();sub.forEach(x=>SEL.add(x.id));msg=cgBook(L)});return msg}
-  const n=q.one,wk=wKey(n)||n,w=A.wait[wk]||(A.wait[wk]={roh:0}),si=k==="m2"?m2Silo():siloFor(n);
+  const n=q.one,wk=wKey(n)||canon(n),w=A.wait[wk]||(A.wait[wk]={roh:0}),si=k==="m2"?m2Silo():siloFor(n);
   let s1=0,s2=0,e=0,packed;if(k==="ton"||k==="kiste"||k==="m2"){e=Math.round(q.kg*100)/100;packed=e}else{s1=CGA.s1;s2=CGA.s2;packed=s1+s2*.25}
   const used=Math.round(q.g*packed/q.kg*1000)/1000;if(w.roh<used-.01)w.roh=used; // Röstung fehlte im Lager: aus Cropster nachgetragen
   const en={id:uid(),n:Date.now(),d,t:"pack",n:wk,wk:WD.wk,s1,s2,e,roh:used,rg:1,ch:q.S.map(x=>x.id)};
@@ -1641,10 +1687,18 @@ function cgPH(){AN();if(!CG.start)return[];const out=[];
     for(let i=0;i<c;i++){const id="P-"+l.id+"-"+norm(n).replace(/\s+/g,"_")+"-"+i,st=CG.b[id],ok=st&&(st.s==="lose"||A.log.some(y=>y.id===st.log));
       out.push({id,ph:1,lid:l.id,d:l.d,t:"",cn:n,n,g:sz,e:Math.round(sz*(1-chLoss(n)/100)*1000)/1000,st:ok?st:null})}}));return out}
 function cgList(){const D=cgDays();return cgPR().filter(x=>D.has(x.d)).concat(cgPH())}
+/* laden-v78: zwei bestätigte Rösttage mit demselben Datum teilen sich die Cropster-Chargen dieses Tages.
+   Jeder bekommt so viele, wie er geplant hat; Mehr oder Weniger landet beim letzten, der die Sorte geplant hat; nicht Geplantes beim ersten. Sonst zählte „Übernehmen“ doppelt. */
+function cmpShare(l){const cq=CROP.day(l.d).filter(q=>q.n),same=A.log.filter(y=>isRoastLog(y)&&y.d===l.d).sort((a,b)=>(a.n||0)-(b.n||0));if(same.length<2)return cq;
+  const out=[];cq.forEach(q=>{const k=norm(q.n),pl=same.filter(y=>Object.keys(y.add||{}).some(x=>norm(x)===k));let c;
+    if(!pl.length){if(same[0]!==l)return;c=q.c}
+    else{if(!pl.includes(l))return;let left=q.c;const cnt=y=>plCount(y,Object.keys(y.add).find(x=>norm(x)===k));
+      for(const y of pl){const last=y===pl[pl.length-1],take=last?left:Math.min(left,cnt(y));if(y===l){c=take;break}left-=take}}
+    if(c>0)out.push({...q,c,roh:Math.round(q.roh/q.c*c*1000)/1000,e:q.e/q.c*c})});return out}
 // Vergleich: bestätigter Rösttag gegen Cropster, und Cropster-Tage ohne Bestätigung
 function cmpData(){if(!window.CROP||!CROP.stats().n)return[];AN();if(!CG.start)cgPR();const days=CROP.stats().days,D=cgDays(),out=[];
   const logs=A.log.filter(l=>isRoastLog(l)&&!A.conf[CMPK(l)]&&days[l.d]&&l.d>=(CG.start||"9999"));
-  logs.forEach(l=>{const cq=CROP.day(l.d),rows=[];const names=[...new Set(Object.keys(l.add||{}).concat(cq.filter(q=>q.n).map(q=>q.n)))];
+  logs.forEach(l=>{const rows=[],cq=cmpShare(l);const names=[...new Map(Object.keys(l.add||{}).concat(cq.filter(q=>q.n).map(q=>q.n)).reverse().map(n=>[norm(n),n])).values()].reverse(); // laden-v78: Finca (Plan) und Winterkaffee (Cropster) nur einmal
     names.forEach(n=>{const q=cq.find(y=>y.n&&norm(y.n)===norm(n)),pc=Object.keys(l.add||{}).find(x=>norm(x)===norm(n));
       if(pc==null&&rows.some(r=>norm(r.n)===norm(n)))return;rows.push({n:pc||n,plan:pc!=null?plCount(l,pc):0,planRoh:pc!=null?(l.add[pc]||0):0,ist:q?q.c:0,istRoh:q?Math.round(q.roh*1000)/1000:0})});
     out.push({kind:"log",l,d:l.d,rows})});
@@ -1666,7 +1720,7 @@ function renderCmp(){const c=$("cmpC"),L=cmpData();if(!L.length){c.hidden=true;r
 $("cmpC").addEventListener("click",e=>{const b=e.target.closest("[data-cmpok]"),bd=e.target.closest("[data-cmpday]");if(!b&&!bd)return;AN();
   const x=cmpData().find(y=>b?y.kind==="log"&&y.l.id===b.dataset.cmpok:y.kind==="crop"&&y.d===bd.dataset.cmpday);if(!x)return;
   const PH=b?cgPH().filter(y=>y.lid===x.l.id):[];
-  const add={};x.rows.forEach(r=>{const k=wKey(r.n)||r.n,dv=Math.round((r.istRoh-r.planRoh)*1000)/1000;if(Math.abs(dv)<.001)return;const w=A.wait[k]||(A.wait[k]={roh:0});
+  const add={};x.rows.forEach(r=>{const k=wKey(r.n)||canon(r.n),dv=Math.round((r.istRoh-r.planRoh)*1000)/1000;if(Math.abs(dv)<.001)return;const w=A.wait[k]||(A.wait[k]={roh:0});
     const nv=Math.max(0,Math.round((w.roh+dv)*1000)/1000);add[k]=Math.round((nv-w.roh)*1000)/1000;w.roh=nv;w.d=x.d;if(w.roh<.01)delete A.wait[k]});
   const key=b?CMPK(x.l):"crop#"+x.d;A.conf[key]=x.d;
   // Platzhalter-Chargen an die PR-Nummern weitergeben (gleiche Sorte, der Reihe nach)
@@ -1724,7 +1778,7 @@ $("roastC").addEventListener("click",e=>{
   const dy=e.target.closest("[data-rday]");if(dy){rcDay=+dy.dataset.rday;renderRoast();return}
   const b=e.target.closest("[data-rc]");if(b){const r=RC[WD.e.id+"#"+rcDay][+b.dataset.rc];r.c=Math.max(0,Math.min(30,r.c+ +b.dataset.v));renderRoast();return}
   if(e.target.closest("#rOk")){const key=WD.e.id+"#"+rcDay,rows=RC[key].filter(r=>r.c>0),d=$("rDate").value||today();AN();const add={};
-    rows.forEach(r=>{const w=A.wait[r.n]||(A.wait[r.n]={roh:0});w.roh=Math.round((w.roh+r.c*r.size)*1000)/1000;w.d=d;add[r.n]=r.c*r.size});
+    rows.forEach(r=>{const k=wKey(r.n)||canon(r.n),w=A.wait[k]||(A.wait[k]={roh:0});w.roh=Math.round((w.roh+r.c*r.size)*1000)/1000;w.d=d;add[k]=(add[k]||0)+r.c*r.size});
     const dnm=rcDay!==3?((WD.e.dn||[])[rcDay]||"Tag "+(rcDay<3?rcDay+1:rcDay)):"ohne Tag";
     A.conf[key]=d;A.log.unshift({id:uid(),n:Date.now(),d,t:"roast",key,add,cnt:Object.fromEntries(rows.map(r=>[r.n,r.c])),sz:Object.fromEntries(rows.map(r=>[r.n,r.size])),txt:"Rösttag "+dnm+" bestätigt",sub:rows.map(r=>r.n.split(" ")[0]+" "+r.c+"×").join(" · ")});
     if(!aSave()){say2("Speichern hat nicht geklappt.");return}delete RC[key];rcDay=null;say2(rows.reduce((a,r)=>a+r.c,0)+" Chargen übernommen.");renderW()}});
@@ -1743,7 +1797,7 @@ $("caW").addEventListener("click",e=>{
   if(e.target.closest("[data-cax]")){CA=null;renderCA();return}
   const b=e.target.closest("[data-can]");if(b&&CA){CA.n=Math.max(1,Math.min(20,CA.n+ +b.dataset.can));renderCA()}});
 $("caW").addEventListener("change",e=>{if(!CA)return;if(e.target.id==="caS"){CA.so=e.target.value;renderCA()}else if(e.target.id==="caD")CA.d=e.target.value||today()});
-$("caW").addEventListener("submit",e=>{e.preventDefault();if(!CA||!CA.so)return;AN();const n=CA.so,kg=CA.n*sizeOf(n),d=CA.d||today();
+$("caW").addEventListener("submit",e=>{e.preventDefault();if(!CA||!CA.so)return;AN();const n=canon(CA.so),kg=CA.n*sizeOf(n),d=CA.d||today();
   const w=A.wait[n]||(A.wait[n]={roh:0});w.roh=Math.round((w.roh+kg)*1000)/1000;if(!w.d||d>w.d)w.d=d;
   A.log.unshift({id:uid(),n:Date.now(),d,t:"roast",key:"",add:{[n]:kg},txt:n+": "+CA.n+(CA.n===1?" Charge":" Chargen")+" nachgetragen",sub:kgT(kg)+" kg roh"});
   if(!aSave()){say2("Speichern hat nicht geklappt.");return}const c=CA.n;CA=null;say2(n+": "+c+(c===1?" Charge":" Chargen")+" im freien Kontingent.");renderW()});
@@ -1827,6 +1881,11 @@ function renderK(){AN();WD=WD||wData();const sg=kSugg(),L=A.sort.filter(x=>kFil=
   $("kl").innerHTML=(kOpen==="new"?kForm(null):"")+(L.length?L.map(x=>{const l=A.loss[x.name]!=null?A.loss[x.name]:WD.loss,sub=[x.land,x.proz,x.typ].filter(Boolean).join(" · ");
     return kOpen===x.id?kForm(x):`<button type="button" class="krow" data-kid="${x.id}"><span class="t"><b>${esc(x.name)}</b><small>${sub?esc(sub)+" · ":""}${l} % Röstverlust${A.loss[x.name]==null?" (Standard)":A.lossM&&A.lossM[x.name]?" (eigener Wert)":A.lossC&&A.lossC[x.name]?" (aus Cropster)":""} · ${sizeOf(x.name)}-kg-Chargen${Array.isArray(x.aka)&&x.aka.length?" · auch „"+esc(x.aka.join("“, „"))+"“":""}</small></span><span class="ch">›</span></button>`}).join(""):kOpen==="new"?"":`<p class="hint">${kFil==="a"?"Noch keine Kaffees. Oben übernehmen oder neu anlegen.":"Keine ausgelaufenen Kaffees."}</p>`);
 }
+// laden-v78: verknüpfte Namen sehen, lösen, und ein anderes Profil hierher zusammenführen
+function kAkaBox(x){const L=Array.isArray(x.aka)?x.aka:[],O=A.sort.filter(y=>y!==x).sort((a,b)=>a.name.localeCompare(b.name,"de"));
+  return `<div class="akf"><span class="t">Gleicher Kaffee, andere Namen<small>z. B. im Kassenbericht oder in Cropster. Röstwoche, Lager und Cropster rechnen alles mit diesem Profil.</small></span>
+   ${L.length?L.map(a=>`<div class="akn"><span>${esc(a)}</span><button type="button" class="link" data-kunl="${esc(a)}">Lösen</button></div>`).join(""):`<p class="hint" style="margin:0">Noch keine.</p>`}
+   ${O.length?`<select class="sosel" data-kmerge="1" aria-label="Anderes Profil zusammenführen"><option value="">Profil zusammenführen …</option>${O.map(y=>`<option value="${y.id}">${esc(y.name)}${y.aus?" (ausgelaufen)":""}</option>`).join("")}</select>`:""}</div>`}
 function kForm(x){if(!KD||KD.id!==(x?x.id:"new"))KD={id:x?x.id:"new",loss:x&&A.loss[x.name]!=null?A.loss[x.name]:WD.loss,aus:x?!!x.aus:false,size:x?sizeOf(x.name):5};
   const v=k=>esc(x?x[k]||"":""),sel=(id,L,cur)=>`<select id="${id}" class="sosel"><option value="">–</option>${L.map(o=>`<option${o===cur?" selected":""}>${o}</option>`).join("")}</select>`;
   return `<form class="form kf" id="kfm"><label class="f">Name<input id="kN" maxlength="40" autocomplete="off" value="${v("name")}" placeholder="z. B. Äthiopien Guji"></label>
@@ -1837,6 +1896,7 @@ function kForm(x){if(!KD||KD.id!==(x?x.id:"new"))KD={id:x?x.id:"new",loss:x&&A.l
    <div class="pr"><span class="t">Chargengröße<small>so rechnet die Röstwoche</small></span><span class="seg ksz" role="group" aria-label="Chargengröße">${[3,5].map(v=>`<button type="button" data-ksz="${v}" aria-pressed="${KD.size===v}">${v} kg</button>`).join("")}</span></div>
    <label class="f">Notizen<textarea id="kNo" rows="3" maxlength="400" placeholder="Geschmack, Röstprofil, Lieferant …">${v("notiz")}</textarea></label>
    ${x?`<label class="tg"><input type="checkbox" id="kAus"${KD.aus?" checked":""}> Ausgelaufen (nicht mehr in den Auswahllisten)</label>`:""}
+   ${x?kAkaBox(x):""}
    <p class="say w" id="kSay"></p>
    <div class="btns">${x?`<button type="button" class="link" data-kdel="1" style="margin-right:auto">Entfernen</button>`:""}<button type="button" data-kx="1">Abbrechen</button><button class="primary" type="submit">Speichern</button></div></form>`}
 $("pgK").addEventListener("click",e=>{AN();
@@ -1848,11 +1908,19 @@ $("pgK").addEventListener("click",e=>{AN();
   if(e.target.closest("[data-kx]")){kOpen=null;KD=null;renderK();return}
   const kz=e.target.closest("[data-ksz]");if(kz&&KD){KD.size=+kz.dataset.ksz;document.querySelectorAll("[data-ksz]").forEach(b=>b.setAttribute("aria-pressed",b===kz));return}
   const kl=e.target.closest("[data-kl]");if(kl&&KD){KD.loss=Math.min(30,Math.max(5,Math.round((KD.loss+ +kl.dataset.kl)*10)/10));$("kLo").textContent=pcL(KD.loss)+" %";return}
+  const un=e.target.closest("[data-kunl]");if(un){const x=A.sort.find(y=>y.id===kOpen);if(!x)return;const n=un.dataset.kunl;
+    x.aka=(x.aka||[]).filter(y=>y!==n);if(!x.aka.length)delete x.aka;aSave();AN();WD=null;lagerBrain();renderK();$("kmsg").textContent=`„${n}“ zählt nicht mehr als ${x.name}. Schon Zusammengelegtes bleibt bei ${x.name}.`;return}
   if(e.target.closest("[data-kdel]")){const x=A.sort.find(y=>y.id===kOpen);if(!x)return;if(!confirm(x.name+" aus dem Sortiment entfernen? Lager und Verlauf bleiben."))return;A.sort=A.sort.filter(y=>y!==x);aSave();kOpen=null;renderK();return}});
 $("pgK").addEventListener("change",e=>{if(e.target.id==="kAus"&&KD)KD.aus=e.target.checked;
+  const mg=e.target.closest&&e.target.closest("[data-kmerge]");if(mg&&mg.value){AN();const x=A.sort.find(y=>y.id===kOpen),o=A.sort.find(y=>y.id===mg.value);if(!x||!o){mg.value="";return}
+    if(!confirm(`„${o.name}“ mit „${x.name}“ zusammenführen? Kisten, Tüten und Verlauf von ${o.name} zählen dann als ${x.name}. Zurück geht es im Verlauf.`)){mg.value="";return}
+    x.aka=[...new Set((Array.isArray(x.aka)?x.aka:[]).concat([o.name],Array.isArray(o.aka)?o.aka:[]))].filter(y=>norm0(y)!==norm0(x.name));
+    const fill=["land","farm","vari","proz","typ","notiz"].filter(k=>!x[k]&&o[k]);fill.forEach(k=>{x[k]=o[k]});A.sort=A.sort.filter(y=>y!==o);const prof=JSON.parse(JSON.stringify(o));
+    aSave();AN();const l=A.log.find(y=>y.t==="aka");if(l&&!l.prof&&Date.now()-l.n<5000){l.prof=prof;l.fill=fill;l.to=x.name;aSave()}else{A.log.unshift({id:uid(),n:Date.now(),d:today(),t:"aka",prev:{},prof,fill,to:x.name,txt:"Profile zusammengeführt",sub:`„${o.name}“ → ${x.name}`});aSave()}
+    WD=null;lagerBrain();renderK();$("kmsg").textContent=`${o.name} ist jetzt Teil von ${x.name}.`;return}
   const a=e.target.closest&&e.target.closest("[data-aka]");if(a&&a.value){AN();const n=a.dataset.aka;
     if(a.value==="-"){A.akaNo=(A.akaNo||[]).concat([n]);aSave();renderK();$("kmsg").textContent=n+" wird nicht mehr vorgeschlagen.";return}
-    const x=A.sort.find(y=>y.id===a.value);if(!x)return;x.aka=(Array.isArray(x.aka)?x.aka:[]).filter(y=>norm0(y)!==norm0(n)).concat([n]);aSave();AN();WD=null;lagerBrain();renderK();$("kmsg").textContent=`„${n}“ zählt jetzt als ${x.name}.`}});
+    const x=A.sort.find(y=>y.id===a.value);if(!x)return;x.aka=(Array.isArray(x.aka)?x.aka:[]).filter(y=>norm0(y)!==norm0(n)).concat([n]);aSave();AN();WD=null;lagerBrain();renderK();$("kmsg").textContent=`„${n}“ zählt jetzt als ${x.name}. Schon Gebuchtes ist zusammengelegt.`}});
 $("pgK").addEventListener("submit",e=>{e.preventDefault();AN();const n=$("kN").value.trim();if(!n){$("kSay").textContent="Bitte einen Namen eingeben.";return}
   const x=kOpen==="new"?null:A.sort.find(y=>y.id===kOpen);if(A.sort.some(y=>y!==x&&norm(y.name)===norm(n))){$("kSay").textContent="Diesen Kaffee gibt es schon.";return}
   const d={name:n,land:$("kL").value.trim(),farm:$("kFa").value.trim(),vari:$("kV").value.trim(),proz:$("kP").value,typ:$("kT").value,notiz:$("kNo").value.trim(),aus:x?KD.aus:false,size:KD.size};
@@ -1887,7 +1955,13 @@ $("pgR").addEventListener("click",e=>{AN();
 
 // Eintrag aus dem Verlauf zurücknehmen
 function undoLog(id){AN();const l=A.log.find(x=>x.id===id);if(!l)return;
-  if(l.t==="roast"){Object.entries(l.add||{}).forEach(([n,kg])=>{const w=A.wait[n];if(w){w.roh=Math.round((w.roh-kg)*1000)/1000;if(w.roh<.01)delete A.wait[n]}});if(l.key)delete A.conf[l.key]}
+  if(l.t==="aka"){akaUndo(l);A.log=A.log.filter(x=>x!==l);aSave();AN();return}
+  // laden-v78: Name umgebucht (aka)? Dann den Sortimentsnamen nehmen und nur die Differenz zurückrechnen
+  const ak=n=>n!=null&&!A.wait[n]&&!A.reg[n]&&canon(n)!==n,cn=n=>ak(n)?canon(n):n;
+  if(l.n&&ak(l.n)&&(l.t==="drop"||l.t==="korr")){const k=canon(l.n),w=A.wait[k]||(A.wait[k]={roh:0,d:l.wd||today()});w.roh=r3(w.roh+(l.t==="drop"?+l.roh||0:-(+l.roh||0)));if(w.roh<.01)delete A.wait[k];A.log=A.log.filter(x=>x!==l);aSave();return}
+  if(l.n&&ak(l.n)&&(l.t==="pack"||l.t==="reg")){l={...l,n:canon(l.n)};A.log=A.log.map(x=>x.id===l.id?l:x)}
+  if(l.t==="chk"&&l.prev){const P={},D={};Object.entries(l.prev).forEach(([n,g])=>{P[cn(n)]=g});Object.entries(l.prevD||{}).forEach(([n,g])=>{D[cn(n)]=g});l={...l,prev:P,prevD:D};A.log=A.log.map(x=>x.id===l.id?l:x)}
+  if(l.t==="roast"){Object.entries(l.add||{}).forEach(([n0,kg])=>{const n=A.wait[n0]?n0:(wKey(n0)||n0),w=A.wait[n];if(w){w.roh=Math.round((w.roh-kg)*1000)/1000;if(w.roh<.01)delete A.wait[n]}});if(l.key)delete A.conf[l.key]}
   if(l.t==="pack"&&(l.s1||l.s2)&&A.reg[l.n]){A.reg[l.n].p1=Math.max(0,A.reg[l.n].p1-(l.s1|0));A.reg[l.n].p2=Math.max(0,A.reg[l.n].p2-(l.s2|0))}
   if(l.t==="reg"){if(l.prev)A.reg[l.n]={p1:l.prev.p1,p2:l.prev.p2};else delete A.reg[l.n]}
   if(l.t==="pack"){const w=A.wait[l.n]||(A.wait[l.n]={roh:0});w.roh=Math.round((w.roh+l.roh)*1000)/1000;if(l.wk===A.pw.key&&A.pw.p[l.n]){A.pw.p[l.n].p1=Math.max(0,A.pw.p[l.n].p1-l.s1);A.pw.p[l.n].p2=Math.max(0,A.pw.p[l.n].p2-l.s2)}
@@ -2098,12 +2172,13 @@ function spDe(w){if(!/tausend|hundert|und.*zig|ßig$/.test(w))return null;const 
   const i=w.indexOf("tausend");if(i<0)return three(w);const a=i?three(w.slice(0,i)):1,b=three(w.slice(i+7));return a!=null&&b!=null&&a>0?a*1000+b:null}
 const spLev=(a,b)=>{if(Math.abs(a.length-b.length)>3)return 9;const d=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let p=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const q=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=q}}return d[b.length]};
 // Kennwörter je Sorte (ohne Espresso/Filter/Decaf …)
-function spSortWords(L){AN();const names=[...new Set(A.sort.map(x=>x.name).concat(L.map(x=>x.n).filter(Boolean)).concat(Object.keys(A.wait)))];
+function spSortWords(L){AN();const names=[...new Set(A.sort.map(x=>x.name).concat(A.sort.flatMap(x=>Array.isArray(x.aka)?x.aka:[])).concat(L.map(x=>x.n).filter(Boolean)).concat(Object.keys(A.wait)))];
   return names.map(n=>({n,w:norm0(n).split(" ").filter(x=>x.length>=4&&!SPGEN.has(x)&&!/^\d+$/.test(x))})).filter(x=>x.w.length)}
 const spHit=(w,toks)=>toks.some(t=>t.length>=4&&(t===w||spLev(t,w)<=(w.length>=10?3:w.length>=7?2:1)));
 // Welche Kennwörter kommen im Satz vor (Treffer = Wort)
 function spWords(c,SW){const toks=norm0(c).split(" "),out=new Set();SW.forEach(s=>s.w.forEach(w=>{if(spHit(w,toks))out.add(w)}));if(/haus ?espresso/.test(c))out.add("panea");return[...out]}
-const spIsSort=(n,words)=>{const t=norm0(n).split(" ");return words.some(w=>t.some(x=>x===w||spLev(x,w)<=(w.length>=10?3:w.length>=7?2:1)))};
+// laden-v78: auch die verknüpften Namen zählen (Finca Frailes = Winterkaffee 2026)
+const spIsSort=(n,words)=>{const c=canon(n),x=A.sort.find(y=>y.name===c),t=[n,c].concat(x&&Array.isArray(x.aka)?x.aka:[]).flatMap(s=>norm0(s).split(" "));return words.some(w=>t.some(x=>x===w||spLev(x,w)<=(w.length>=10?3:w.length>=7?2:1)))};
 function spAct(c){
   if(/mühle 2/.test(c))return"m2";
   if(/korrig|falsch|stimmt nicht|in wahrheit|tatsächlich|richtig (sind|ist|wären|wäre)|eigentlich|bestand|abgewogen|gewogen/.test(c))return"korr";
