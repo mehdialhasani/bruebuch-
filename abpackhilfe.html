@@ -693,6 +693,7 @@ window.CROP = (() => {
     try { C = JSON.parse(localStorage.getItem(K)); } catch (e) { C = null; }
     if (!C || !Array.isArray(C.r)) C = { v: 1, r: [], map: {} };
     C.map = C.map && typeof C.map === "object" ? C.map : {};
+    C.ov = C.ov && typeof C.ov === "object" ? C.ov : {};
     return C;
   }
   function save() { try { localStorage.setItem(K, JSON.stringify(C)); ST = null; return true; } catch (e) { return false; } }
@@ -748,6 +749,9 @@ window.CROP = (() => {
     const f = k.split(" ")[0]; if (f.length < 3) return null;
     return (L || sortNames()).find(n => nb(n).split(" ")[0] === f && !yrClash(cn, n)) || null;
   }
+  /* laden-v82: Sorte einer einzelnen Charge überschreiben (z. B. Teströstung -> „First Roast“). ov: {ID: Sortenname} */
+  function sortOfRow(x, L) { const o = load().ov[x[0]]; return o || sortOf(x[2], L); }
+  function setOv(id, sorte) { load(); if (sorte) C.ov[id] = sorte; else delete C.ov[id]; return save(); }
   function setMap(cn, sorte) { load(); C.map[nb(cn)] = sorte || "-"; return save(); }
   // Röstung mit plausiblem Gewicht (Ausreißer wie 49 % Verlust bleiben draußen)
   const lossOf = x => x[4] > 0 ? (1 - x[4] / x[3]) * 100 : null;
@@ -767,10 +771,10 @@ window.CROP = (() => {
     if (ST) return ST;
     const D = verkauf(), base = +(D && D.year) || new Date().getFullYear(), L = sortNames(), so = {}, unk = {}, wk = {}, days = {}, wd = [0, 0, 0, 0, 0, 0, 0];
     const cache = new Map(), sOf = n => { if (!cache.has(n)) cache.set(n, sortOf(n, L)); return cache.get(n); };
-    const skip = [];
+    const skip = [], OV = load().ov, rOf = x => OV[x[0]] || sOf(x[2]);
     load().r.forEach(x => {
-      if (bad(x)) { skip.push(x[0]); const d0 = x[1].slice(0, 10); (days[d0] || (days[d0] = [])).push({ id: x[0], t: x[1].slice(11, 16), cn: x[2], n: sOf(x[2]), g: x[3], e: null, dur: x[5], bad: 1 }); return; }
-      const n = sOf(x[2]), date = x[1].slice(0, 10), w = wIdx(date, base), e = okRow(x) ? x[4] : null;
+      if (bad(x)) { skip.push(x[0]); const d0 = x[1].slice(0, 10); (days[d0] || (days[d0] = [])).push({ id: x[0], t: x[1].slice(11, 16), cn: x[2], n: rOf(x), g: x[3], e: null, dur: x[5], bad: 1 }); return; }
+      const n = rOf(x), date = x[1].slice(0, 10), w = wIdx(date, base), e = okRow(x) ? x[4] : null;
       if (!n) { const u = unk[x[2]] || (unk[x[2]] = { n: 0, roh: 0 }); u.n++; u.roh += x[3]; }
       const s = n ? (so[n] || (so[n] = { name: n, n: 0, roh: 0, e: 0, L: [], G: [], last: null, wk: {} })) : null;
       if (s) { s.n++; s.roh += x[3]; s.e += e != null ? e : x[3] * .85; if (e != null) s.L.push(lossOf(x)); s.G.push(x[3]); s.last = date;
@@ -805,7 +809,7 @@ window.CROP = (() => {
   }
 
   /* Rohkaffee der letzten Röstung einer Sorte: [{n: Bohne, share}] aus „[PG-0037] Cerrado Lua Roxa Brazil (4 kg), …“ */
-  function lot(n) { const L = sortNames(), k = nb(names(n)[0]), r = load().r.slice().reverse().find(x => x[6] && (sortOf(x[2], L) && nb(sortOf(x[2], L)) === k));
+  function lot(n) { const L = sortNames(), k = nb(names(n)[0]), r = load().r.slice().reverse().find(x => x[6] && (sortOfRow(x, L) && nb(sortOfRow(x, L)) === k));
     if (!r) return null; const parts = []; r[6].split(/,\s*(?=\[)/).forEach(p => { const m = p.match(/^\s*(?:\[([^\]]+)\])?\s*(.*?)\s*\(([\d.,]+)\s*kg\)\s*$/); if (m) parts.push({ id: m[1] || "", n: m[2].trim(), kg: +m[3].replace(",", ".") }); });
     const t = parts.reduce((a, x) => a + x.kg, 0); return t > 0 ? parts.map(x => ({ id: x.id, n: x.n, share: x.kg / t })) : null; }
   /* Röstungen eines Tages je Sorte (für „Geröstet ✓“) */
@@ -851,7 +855,7 @@ window.CROP = (() => {
     return n;
   }
   const pc = v => v == null ? "–" : (Math.round(v * 10) / 10).toLocaleString("de-DE", { maximumFractionDigits: 1 });
-  return { K, nb, lot, fcOf, nextRoast, shopDays, afterShopDays, load, save, parse, merge, gaps, sortNames, sortOf, setMap, stats, sort, eig, day, dateFor, fc2, isoW, wIdx, pc, vkSort, reset, autoLoss };
+  return { K, nb, lot, fcOf, nextRoast, shopDays, afterShopDays, load, save, parse, merge, gaps, sortNames, sortOf, sortOfRow, setOv, setMap, stats, sort, eig, day, dateFor, fc2, isoW, wIdx, pc, vkSort, reset, autoLoss };
 })();
 </script>
 
@@ -1657,7 +1661,7 @@ const CGS={t2:["250 g","--c-t2"],t1:["1 kg","--c-t1"],mix:["gemischt","--c-mix"]
 let SEL=new Set(),CGA=null,cgAll=false,cgInfo=null;
 function cgPR(){if(!window.CROP||!CROP.stats().n)return[];AN();
   if(!CG.start){const ds=Object.values(A.conf).filter(Boolean).sort(),L=CROP.load().r;CG.start=ds.length?ds[ds.length-1]:(L.length?L[L.length-1][1].slice(0,10):today());cgSave()}
-  const names=CROP.sortNames();return CROP.load().r.filter(x=>x[1].slice(0,10)>=CG.start).map(x=>{const n=CROP.sortOf(x[2],names),e=x[4]>0&&x[4]/x[3]>.7?x[4]:Math.round(x[3]*(1-chLoss(n||"?")/100)*1000)/1000;
+  const names=CROP.sortNames();return CROP.load().r.filter(x=>x[1].slice(0,10)>=CG.start).map(x=>{const n=CROP.sortOfRow?CROP.sortOfRow(x,names):CROP.sortOf(x[2],names),e=x[4]>0&&x[4]/x[3]>.7?x[4]:Math.round(x[3]*(1-chLoss(n||"?")/100)*1000)/1000;
     const st=CG.b[x[0]],ok=st&&(st.s==="lose"||A.log.some(l=>l.id===st.log));return{id:x[0],d:x[1].slice(0,10),t:x[1].slice(11,16),cn:x[2],n,g:x[3],e,st:ok?st:null}})}
 // Röstungen aus Cropster als „geröstet, wartet“ ins Lager, je Rösttag einmal; schon bestätigte Tage (Röstwoche/Lager) zählen nicht doppelt
 function cgImport(){return; // laden-v54: nichts mehr automatisch einbuchen, siehe renderCmp()
@@ -2005,6 +2009,7 @@ $("pgR").addEventListener("click",e=>{AN();
 
 // Eintrag aus dem Verlauf zurücknehmen
 function undoLog(id){AN();const l=A.log.find(x=>x.id===id);if(!l)return;
+  if(l.t==="fr"){frUndo(l);A.log=A.log.filter(x=>x!==l);aSave();return}
   if(l.t==="aka"){akaUndo(l);A.log=A.log.filter(x=>x!==l);aSave();AN();return}
   // laden-v78: Name umgebucht (aka)? Dann den Sortimentsnamen nehmen und nur die Differenz zurückrechnen
   const ak=n=>n!=null&&!A.wait[n]&&!A.reg[n]&&canon(n)!==n,cn=n=>ak(n)?canon(n):n;
@@ -2229,7 +2234,13 @@ const spHit=(w,toks)=>toks.some(t=>t.length>=4&&(t===w||spLev(t,w)<=(w.length>=1
 function spWords(c,SW){const toks=norm0(c).split(" "),out=new Set();SW.forEach(s=>s.w.forEach(w=>{if(spHit(w,toks))out.add(w)}));if(/haus ?espresso/.test(c))out.add("panea");return[...out]}
 // laden-v78: auch die verknüpften Namen zählen (Finca Frailes = Winterkaffee 2026)
 const spIsSort=(n,words)=>{const c=canon(n),x=A.sort.find(y=>y.name===c),t=[n,c].concat(x&&Array.isArray(x.aka)?x.aka:[]).flatMap(s=>norm0(s).split(" "));return words.some(w=>t.some(x=>x===w||spLev(x,w)<=(w.length>=10?3:w.length>=7?2:1)))};
+// laden-v82: „5210 ist First Roast“ (Teströstung oder nicht gelungen) – Diktat hört das oft als „Fürst Rost“ oder „First Shows“
+const SPFR=/\b(?:(first|fürst|furst|förs?t|ferst|vörst)\s*(roast|rost|röst|roost|shows?|rose|road|roust)|test[- ]?(röstung|charge|röst|roast|rost))\b/;
+const spFRName=()=>{let L=[];try{L=CROP.sortNames()}catch(e){}return L.find(n=>/first\s*roast/i.test(n))||"First Roast"};
 function spAct(c){
+  if(SPFR.test(c)){const r=spAct0(c.replace(SPFR," "));return r&&r!=="korr"?r:"fr"}
+  return spAct0(c)}
+function spAct0(c){
   if(/mühle 2/.test(c))return"m2";
   if(/korrig|falsch|stimmt nicht|in wahrheit|tatsächlich|richtig (sind|ist|wären|wäre)|eigentlich|bestand|abgewogen|gewogen/.test(c))return"korr";
   if(/eigenbedarf|eigen bedarf|eigenverbrauch|tonne|kiste|für die mühle|für uns/.test(c))return"eig";
@@ -2251,25 +2262,27 @@ function spNums(c,L){const ids=[],has=id=>L.some(x=>x.id===id);let last=null;
     if(last&&a.length<=2&&/(und|,) ?$/.test(c.slice(Math.max(0,m.index-5),m.index))&&!/^ ?(x\b|mal|stück|tüte|kilo|kg|g\b|gramm|×|250|1000|tonne|kiste)/.test(after)){const id="PR-"+last.slice(0,4-a.length)+a.padStart(a.length,"0");if(has(id)){ids.push(id);continue}}}
   return[...new Set(ids)]}
 function spSizes(c){const c250=/250|viertel|kleine/.test(c),c1k=/kilo(?! ?roh)|1 ?kg|1000|große|kilotüte/.test(c);let s1c=null,s2c=null,m;
-  if((m=c.match(/(?<![\d,])(\d{1,3}) ?(x|mal|×|stück|tüten)? ?(?:à |a |zu |mit )?(?:1 ?kg|1 kilo|kilo ?tüten|kilotüten|1000|große)/))&&(m[1]!=="1"||m[2]))s1c=+m[1];
+  if((m=c.match(/(?<![\d,])(\d{1,3}) ?(x|mal|×|stück|tüten)? ?(?:à |a |zu |mit )?(?:1 ?kg|1 kilo|kilo ?tüten?|kilotüten?|1000|große)/))&&(m[1]!=="1"||m[2]||/kilo ?tüte/.test(m[0])))s1c=+m[1];
+  else if((m=c.match(/(?<![\d,])(\d{1,3}) (?:kilo|kg)(?! ?roh)/))&&m[1]!=="1"&&/250|kleine|rest/.test(c))s1c=+m[1];
+  const half=/halb (?:kilo|1 ?kg)|hälfte (?:kilo|1 ?kg)|halbe halbe|halb und halb/.test(c);
   if((m=c.match(/(?<![\d,])(\d{1,3}) ?(?:x|mal|×|stück|tüten)? ?(?:à |a |zu |mit )?(?:250|kleine)/))&&m[1]!=="250")s2c=+m[1];
-  return{c250:c250||s2c!=null,c1k:c1k||s1c!=null,s1c,s2c}}
+  return{c250:c250||s2c!=null||half,c1k:c1k||s1c!=null||half,s1c,s2c,half}}
 function spKgVal(c){const m=c.match(/(\d+(?:,\d+)?) ?(kg|kilo)/)||c.match(/(?:auf|zu|sind|ist|nur|noch) (\d+(?:,\d+)?)(?![\d])/);return m?Math.round(+m[1].replace(",",".")*100)/100:null}
 // Größe für eine Gruppe gleicher Sorte: Tüten aus dem Röstgewicht
 function spPackCalc(it){const kg=it.kg;let s1=0,s2=0;
   if(it.k==="t1"){s1=it.s1c!=null?Math.min(it.s1c,Math.floor(kg+1e-9)):Math.floor(kg+1e-9)}
   else if(it.k==="t2"){s2=it.s2c!=null?Math.min(it.s2c,Math.floor(kg/.25+1e-9)):Math.floor(kg/.25+1e-9)}
-  else{if(it.s1c!=null)s1=Math.min(it.s1c,Math.floor(kg+1e-9));else{let v=null;try{v=cvSug({n:it.n,w:kg,silo:null,loss:chLoss(it.n)})}catch(e){}s1=v?Math.min(v.s1,Math.floor(kg+1e-9)):0}
+  else{if(it.s1c!=null)s1=Math.min(it.s1c,Math.floor(kg+1e-9));else if(it.half)s1=Math.floor(kg/2+1e-9);else{let v=null;try{v=cvSug({n:it.n,w:kg,silo:null,loss:chLoss(it.n)})}catch(e){}s1=v?Math.min(v.s1,Math.floor(kg+1e-9)):0}
     s2=it.s2c!=null?Math.min(it.s2c,Math.floor((kg-s1)/.25+1e-9)):Math.floor((kg-s1)/.25+1e-9)}
   it.s1=s1;it.s2=s2;it.rest=Math.round((kg-s1-s2*.25)*100)/100}
 // Der ganze Text -> Liste von Buchungs-Vorschlägen
 function spParse(text){const L=cgList(),SW=spSortWords(L),t=spPre(text),C=spClauses(t,SW),items=[],used=new Set(),miss=[];let prev=null;
-  C.forEach(c=>{let act=spAct(c),sz=spSizes(c);const words=spWords(c,SW),ids=spNums(c,L);
+  C.forEach(c=>{let act=spAct(c),sz=spSizes(c);const words=spWords(spAct(c)==="fr"?c.replace(SPFR," "):c,SW),ids=spNums(c,L);
     if(!act&&prev&&(ids.length||words.length)){act=prev.act;if(!sz.c250&&!sz.c1k)sz=prev.sz}
     if(!act||(!ids.length&&!words.length)){miss.push(c.trim());return}
     prev={act,sz};const src=c.trim();
     if(act==="korr"){const v=spKgVal(c),n=(()=>{let R=[];try{R=rowsW()}catch(e){}const r=R.filter(x=>spIsSort(x.n,words));return r.sort((a,b)=>b.w-a.w)[0]})();
-      if(!words.length){items.push({k:"korr",src,warn:["Das Gewicht einer einzelnen Charge kommt aus Cropster. Bitte dort korrigieren und neu laden."],on:false,ids:[]});return}
+      if(!words.length||ids.length){items.push({k:"korr",src,warn:["Das Gewicht einer einzelnen Charge kommt aus Cropster. Bitte dort korrigieren und neu laden."],on:false,ids:[]});return}
       items.push({k:"korr",n:n?n.n:null,v,w0:n?n.w:null,ids:[],src,warn:[!n?"Diese Sorte ist gerade nicht im Lager.":"",v==null?"Keine Menge in kg verstanden.":""].filter(Boolean),on:!!n&&v!=null});return}
     let pick=[],warn=[];
     if(ids.length){ids.forEach(id=>{const x=L.find(y=>y.id===id),no=id.replace(/^PR-/,"");
@@ -2287,18 +2300,21 @@ function spParse(text){const L=cgList(),SW=spSortWords(L),t=spPre(text),C=spClau
     Object.entries(by).forEach(([n,X],gi)=>{const ph=X.filter(x=>x.ph).length,rn=X.filter(x=>!x.ph).map(x=>x.id.replace(/^PR-/,""));const it={src,nos:rn.join(" + ")+(ph?(rn.length?" + ":"")+ph+(ph===1?" Charge":" Chargen")+" ohne Nr.":""),ids:X.map(x=>x.id),n:n==="?"?null:n,kg:Math.round(X.reduce((a,x)=>a+x.e,0)*1000)/1000,warn:gi?[]:warn.slice(),on:!X.some(x=>x.bad)};
       X.forEach(x=>used.add(x.id));
       if(!it.n){it.k=null;it.warn.push("Sorte unbekannt. Cropster-Namen im Sortiment zuordnen.");it.on=false;items.push(it);return}
-      if(act==="pack"){it.k=sz.c250&&sz.c1k?"mix":sz.c1k?"t1":"t2";it.s1c=sz.s1c;it.s2c=sz.s2c;if(!sz.c250&&!sz.c1k)it.warn.push("Größe nicht gesagt: 250 g angenommen.");spPackCalc(it)}
+      if(act==="pack"){it.k=sz.c250&&sz.c1k?"mix":sz.c1k?"t1":"t2";it.s1c=sz.s1c;it.s2c=sz.s2c;it.half=sz.half;if(!sz.c250&&!sz.c1k)it.warn.push("Größe nicht gesagt: 250 g angenommen.");spPackCalc(it)}
       else if(act==="eig"){const si=siloFor(n);if(si&&si.id==="panea"){it.k="ton";const m=c.match(/(\d{1,2}) ?tonne/);it.nt=m?Math.max(1,+m[1]):Math.max(1,Math.round(X.length/2))}
         else if(si)it.k="kiste";else{it.k=null;it.on=false;it.warn.push("Eigenbedarf geht nur bei Panea (Tonne), Igarapé und Mogiana (Kiste). Mühle 2?")}}
+      else if(act==="fr"){if(/first\s*roast/i.test(n)){it.k=null;it.on=false;it.warn.push("Ist schon First Roast.")}else{it.k="fr";it.to=spFRName()}}
       else if(act==="m2"){it.k="m2";if(!m2Silo()){it.on=false;it.warn.push("Mühle 2 ist im Lager nicht angelegt.")}}
       else it.k="lose";
       items.push(it)})});
   return{items,miss}}
-const SPLAB={t2:"250 g abgepackt",t1:"1 kg abgepackt",mix:"abgepackt, 1 kg + 250 g",ton:"Eigenbedarf · Tonne",kiste:"Eigenbedarf · Kiste",m2:"Mühle 2 vormerken",lose:"lose ins Regal",korr:"Bestand korrigieren"};
+const SPLAB={t2:"250 g abgepackt",t1:"1 kg abgepackt",mix:"abgepackt, 1 kg + 250 g",ton:"Eigenbedarf · Tonne",kiste:"Eigenbedarf · Kiste",m2:"Mühle 2 vormerken",lose:"lose ins Regal",korr:"Bestand korrigieren",fr:"wird First Roast"};
 function spRow(it,i){const nos=it.nos||"";let b="";
   if(it.k==="korr"&&it.n)b=`bisher ${kgT(it.w0)} kg${it.v!=null?` → jetzt <b>${kgT(it.v)} kg</b> geröstet`:""}`;
   else if(["t2","t1","mix"].includes(it.k))b=`${nos} · ${kgT(it.kg)} kg → <b>${[it.s1?it.s1+" × 1 kg":"",it.s2?it.s2+" × 250 g":""].filter(Boolean).join(" + ")||"keine Tüte"}</b>${it.rest>.004?` · Rest ${kgT(it.rest)} kg lose`:""}`;
+  else if(it.k==="fr")b=`${nos} · ${kgT(it.kg)} kg → <b>${esc(it.to)}</b>`;
   else if(it.k==="ton")b=`${nos} · ${kgT(it.kg)} kg → <b>${it.nt} ${it.nt===1?"Tonne":"Tonnen"}</b>`;
+  else if(it.k==="korr")b="";
   else if(it.k)b=`${nos} · <b>${kgT(it.kg)} kg</b>`;
   else b=nos?esc(nos):"";
   const sz=["t2","t1","mix"].includes(it.k)?`<span class="spz">${[["t2","250 g"],["t1","1 kg"],["mix","beides"]].map(([k,l])=>`<button type="button" data-spz="${i}:${k}" aria-pressed="${it.k===k}">${l}</button>`).join("")}</span>`:"";
@@ -2311,7 +2327,7 @@ function renderSp(){const o=$("spOut");if(!o)return;
   const it=SP.items;
   if(!it.length&&!SP.miss.length){o.innerHTML="";return}
   const n=it.filter(spCan).filter(x=>x.on).length;
-  o.innerHTML=`<div class="hrow"><h2>Stimmt das?</h2><span class="hint">${it.length} ${it.length===1?"Buchung":"Buchungen"}</span></div>
+  o.innerHTML=`<div class="hrow"><h2>Stimmt das?</h2><span class="hint">${n===it.length?`${n} ${n===1?"Buchung":"Buchungen"}`:`${n} von ${it.length} buchbar`}</span></div>
    <div class="spl">${it.map(spRow).join("")}</div>
    ${SP.miss.length?`<p class="hint">Nicht verstanden: ${SP.miss.map(m=>`„${esc(m)}“`).join(" · ")}</p>`:""}
    <button type="button" class="primary" data-spgo="1"${n?"":" disabled"}>${n?`Stimmt · ${n} ${n===1?"Buchung":"Buchungen"} buchen`:"Nichts zum Buchen"}</button>`}
@@ -2324,12 +2340,25 @@ function spBook(){const done=[],lines=[];
       const w0=A.wait[r.n],prev=w0?{roh:w0.roh,d:w0.d}:null,roh=Math.round(v/(1-r.loss/100)*1000)/1000;if(v<.005)delete A.wait[r.n];else A.wait[r.n]={roh,d:(w0&&w0.d)||today()};
       const id=uid();A.log.unshift({id,n:Date.now(),d:today(),t:"korr",n:r.n,prev,roh:Math.round((roh-(prev?prev.roh:0))*1000)/1000,kg:v,txt:r.n+": Bestand korrigiert",sub:`vorher ${kgT(r.w)} kg · jetzt ${kgT(v)} kg geröstet`});
       if(!aSave()){lines.push("Speichern hat nicht geklappt.");return}delete PS[r.n];done.push({log:id,ids:[]});lines.push(zShort(r.n)+": Bestand jetzt "+kgT(v)+" kg.");return}
+    if(it.k==="fr"){const id=frBook(it);if(id){done.push({log:id,ids:[]});lines.push(zShort(it.n)+": "+it.ids.length+(it.ids.length===1?" Charge":" Chargen")+" jetzt "+it.to+".")}return}
     const L=cgList();if(it.ids.some(id=>{const x=L.find(y=>y.id===id);return!x||x.st}))return;
     SEL=new Set(it.ids);CGA={k:it.k,s1:it.s1|0,s2:it.s2|0,nt:it.nt||1};let m="";try{m=cgBook(L)}finally{SEL.clear();CGA=null}
     const st=CG.b[it.ids[0]];done.push({log:st&&st.log||null,ids:it.ids.slice()});lines.push(zShort(it.n)+": "+m)});
   SP.undo={done,lines,msg:done.length===1?"1 Buchung gemacht.":done.length+" Buchungen gemacht."};SP.items=[];SP.miss=[];$("spT").value="";try{sessionStorage.removeItem(SPK)}catch(e){}
   render();renderW();renderSp();scrollTo(0,0)}
 function spUndo(){if(!SP.undo)return;SP.undo.done.slice().reverse().forEach(d=>{if(d.log)undoLog(d.log);d.ids.forEach(id=>delete CG.b[id])});cgSave();SP.undo=null;render();renderW();renderSp();spSay("Alles zurückgenommen.")}
+// laden-v82: Chargen zu First Roast. Die Charge zählt ab jetzt überall (Lager, Zahlen, Röstwoche) als First Roast (cropster.v1 ov),
+// das noch unverpackte Röstgewicht wandert im Lager von der Sorte zu First Roast. Rückgängig über den Verlauf oder „Alles rückgängig“.
+function frBook(it){const L=cgList(),X=it.ids.map(id=>L.find(y=>y.id===id)).filter(x=>x&&!x.st&&!x.ph);if(!X.length)return null;AN();
+  const to=it.to||spFRName(),from=wKey(it.n)||it.n,tk=wKey(to)||to,g=Math.round(X.reduce((a,x)=>a+x.g,0)*1000)/1000,w=A.wait[from],mv=w?Math.min(g,w.roh):0,wd=w?w.d:null;
+  if(w){w.roh=Math.round((w.roh-mv)*1000)/1000;if(w.roh<.01)delete A.wait[from]}
+  if(mv>0){const t=A.wait[tk]||(A.wait[tk]={roh:0,d:X.map(x=>x.d).sort().pop()});t.roh=Math.round((t.roh+mv)*1000)/1000}
+  const prev={},ov=CROP.load().ov||{};X.forEach(x=>{prev[x.id]=ov[x.id]||null;CROP.setOv(x.id,to)});
+  const id=uid();A.log.unshift({id,n:Date.now(),d:today(),t:"fr",from,to:tk,roh:mv,wd,ch:X.map(x=>x.id),prev,txt:zShort(it.n)+" wird "+to,sub:"Chargen "+X.map(x=>zNo(x)).join(", ")+" · "+kgT(X.reduce((a,x)=>a+x.e,0))+" kg geröstet"});
+  if(!aSave()){frUndo(A.log.shift());return null}return id}
+function frUndo(l){if(l.roh>0){const t=A.wait[l.to];if(t){t.roh=Math.round((t.roh-l.roh)*1000)/1000;if(t.roh<.01)delete A.wait[l.to]}
+    const w=A.wait[l.from]||(A.wait[l.from]={roh:0,d:l.wd||today()});w.roh=Math.round((w.roh+l.roh)*1000)/1000}
+  (l.ch||[]).forEach(id=>CROP.setOv(id,(l.prev||{})[id]||null))}
 // Mikrofon: Spracherkennung des iPhones, wenn die App sie hat; sonst Tastatur-Mikrofon im Feld
 const SPR=window.SpeechRecognition||window.webkitSpeechRecognition;
 function spMic(){const b=$("spMic"),T=$("spT");

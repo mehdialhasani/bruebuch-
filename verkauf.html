@@ -752,6 +752,7 @@ window.CROP = (() => {
     try { C = JSON.parse(localStorage.getItem(K)); } catch (e) { C = null; }
     if (!C || !Array.isArray(C.r)) C = { v: 1, r: [], map: {} };
     C.map = C.map && typeof C.map === "object" ? C.map : {};
+    C.ov = C.ov && typeof C.ov === "object" ? C.ov : {};
     return C;
   }
   function save() { try { localStorage.setItem(K, JSON.stringify(C)); ST = null; return true; } catch (e) { return false; } }
@@ -807,6 +808,9 @@ window.CROP = (() => {
     const f = k.split(" ")[0]; if (f.length < 3) return null;
     return (L || sortNames()).find(n => nb(n).split(" ")[0] === f && !yrClash(cn, n)) || null;
   }
+  /* laden-v82: Sorte einer einzelnen Charge überschreiben (z. B. Teströstung -> „First Roast“). ov: {ID: Sortenname} */
+  function sortOfRow(x, L) { const o = load().ov[x[0]]; return o || sortOf(x[2], L); }
+  function setOv(id, sorte) { load(); if (sorte) C.ov[id] = sorte; else delete C.ov[id]; return save(); }
   function setMap(cn, sorte) { load(); C.map[nb(cn)] = sorte || "-"; return save(); }
   // Röstung mit plausiblem Gewicht (Ausreißer wie 49 % Verlust bleiben draußen)
   const lossOf = x => x[4] > 0 ? (1 - x[4] / x[3]) * 100 : null;
@@ -826,10 +830,10 @@ window.CROP = (() => {
     if (ST) return ST;
     const D = verkauf(), base = +(D && D.year) || new Date().getFullYear(), L = sortNames(), so = {}, unk = {}, wk = {}, days = {}, wd = [0, 0, 0, 0, 0, 0, 0];
     const cache = new Map(), sOf = n => { if (!cache.has(n)) cache.set(n, sortOf(n, L)); return cache.get(n); };
-    const skip = [];
+    const skip = [], OV = load().ov, rOf = x => OV[x[0]] || sOf(x[2]);
     load().r.forEach(x => {
-      if (bad(x)) { skip.push(x[0]); const d0 = x[1].slice(0, 10); (days[d0] || (days[d0] = [])).push({ id: x[0], t: x[1].slice(11, 16), cn: x[2], n: sOf(x[2]), g: x[3], e: null, dur: x[5], bad: 1 }); return; }
-      const n = sOf(x[2]), date = x[1].slice(0, 10), w = wIdx(date, base), e = okRow(x) ? x[4] : null;
+      if (bad(x)) { skip.push(x[0]); const d0 = x[1].slice(0, 10); (days[d0] || (days[d0] = [])).push({ id: x[0], t: x[1].slice(11, 16), cn: x[2], n: rOf(x), g: x[3], e: null, dur: x[5], bad: 1 }); return; }
+      const n = rOf(x), date = x[1].slice(0, 10), w = wIdx(date, base), e = okRow(x) ? x[4] : null;
       if (!n) { const u = unk[x[2]] || (unk[x[2]] = { n: 0, roh: 0 }); u.n++; u.roh += x[3]; }
       const s = n ? (so[n] || (so[n] = { name: n, n: 0, roh: 0, e: 0, L: [], G: [], last: null, wk: {} })) : null;
       if (s) { s.n++; s.roh += x[3]; s.e += e != null ? e : x[3] * .85; if (e != null) s.L.push(lossOf(x)); s.G.push(x[3]); s.last = date;
@@ -864,7 +868,7 @@ window.CROP = (() => {
   }
 
   /* Rohkaffee der letzten Röstung einer Sorte: [{n: Bohne, share}] aus „[PG-0037] Cerrado Lua Roxa Brazil (4 kg), …“ */
-  function lot(n) { const L = sortNames(), k = nb(names(n)[0]), r = load().r.slice().reverse().find(x => x[6] && (sortOf(x[2], L) && nb(sortOf(x[2], L)) === k));
+  function lot(n) { const L = sortNames(), k = nb(names(n)[0]), r = load().r.slice().reverse().find(x => x[6] && (sortOfRow(x, L) && nb(sortOfRow(x, L)) === k));
     if (!r) return null; const parts = []; r[6].split(/,\s*(?=\[)/).forEach(p => { const m = p.match(/^\s*(?:\[([^\]]+)\])?\s*(.*?)\s*\(([\d.,]+)\s*kg\)\s*$/); if (m) parts.push({ id: m[1] || "", n: m[2].trim(), kg: +m[3].replace(",", ".") }); });
     const t = parts.reduce((a, x) => a + x.kg, 0); return t > 0 ? parts.map(x => ({ id: x.id, n: x.n, share: x.kg / t })) : null; }
   /* Röstungen eines Tages je Sorte (für „Geröstet ✓“) */
@@ -910,7 +914,7 @@ window.CROP = (() => {
     return n;
   }
   const pc = v => v == null ? "–" : (Math.round(v * 10) / 10).toLocaleString("de-DE", { maximumFractionDigits: 1 });
-  return { K, nb, lot, fcOf, nextRoast, shopDays, afterShopDays, load, save, parse, merge, gaps, sortNames, sortOf, setMap, stats, sort, eig, day, dateFor, fc2, isoW, wIdx, pc, vkSort, reset, autoLoss };
+  return { K, nb, lot, fcOf, nextRoast, shopDays, afterShopDays, load, save, parse, merge, gaps, sortNames, sortOf, sortOfRow, setOv, setMap, stats, sort, eig, day, dateFor, fc2, isoW, wIdx, pc, vkSort, reset, autoLoss };
 })();
 </script>
 
