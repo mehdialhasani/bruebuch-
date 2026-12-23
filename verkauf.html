@@ -260,6 +260,27 @@ details summary{cursor:pointer;font-weight:600;font-size:15px;min-height:28px}
 .row .d{font-size:13px;text-align:right;font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap}
 .row .d.up{color:var(--good)}.row .d.dn{color:var(--warn)}
 /* Ausgelaufen */
+.ausk{display:flex;flex-direction:column;gap:12px;width:100%;text-align:left;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:16px;color:var(--ink);font:inherit}
+.ausk .ah{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.ausk .ah b{font-size:17px}.ausk .ah span{font-size:13px;color:var(--muted)}
+.aml{display:grid;grid-template-columns:96px minmax(0,1fr);gap:6px 10px;align-items:center}
+.aml .n{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.aml .n small{display:block;font-weight:400;font-size:11.5px;color:var(--muted)}
+.aml svg{width:100%;height:22px;display:block}
+.ausk .go{font-size:14px;font-weight:600;color:var(--accent);align-self:flex-end}
+.ac .kp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.ac .kp div{background:var(--grid);border-radius:10px;padding:8px;min-width:0}
+.ac .kp span{display:block;font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.ac .kp b{display:block;font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ac .kp small{display:block;font-size:11px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ac .tag{font-size:13px;font-weight:700;padding:4px 10px;border-radius:99px;background:var(--grid);color:var(--ink2);white-space:nowrap}
+.zt{display:grid;grid-template-columns:96px minmax(0,1fr);gap:3px 10px;align-items:center}
+.zt .g{grid-column:1/-1;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-top:10px}
+.zt .n{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:none;border:0;padding:0;min-height:0;text-align:left;color:var(--ink)}
+.zt .n.o{color:var(--ink2)}
+.zt svg{width:100%;height:18px;display:block}
+.zt .ax{grid-column:2;display:flex;justify-content:space-between;font-size:11px;color:var(--muted)}
+
 .endl{display:flex;flex-direction:column;gap:10px}
 .endr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:baseline}
 .endr .nm{font-size:15px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1054,7 +1075,15 @@ const lastRep=n=>REP.slice(-n);
 function trend(sv){const f0=REP.find(w=>kgS(sv,w)>0),a=REP.slice(-6),b=REP.slice(-12,-6).filter(w=>w>=f0);if(a.length<6||b.length<3)return null;const x=a.reduce((q,w)=>q+kgS(sv,w),0)/6,y=b.reduce((q,w)=>q+kgS(sv,w),0)/b.length;if(!(y>0))return x>0?{p:null,x,y}:null;return{p:(x/y-1)*100,x,y}}
 /* Lebenslauf: neu = erster Verkauf in den letzten 6 Berichtswochen; lässt nach = Ø letzte 4 unter 60 % der besten 4 Wochen in Folge */
 function life(sv){const ws=REP.filter(w=>kgS(sv,w)>0);if(!ws.length)return null;if(REP.slice(-6).includes(ws[0])&&REP.indexOf(ws[0])>0)return"neu";let best=0;for(let i=0;i+4<=REP.length;i++){const v=REP.slice(i,i+4).reduce((q,w)=>q+kgS(sv,w),0)/4;if(v>best)best=v}const now=REP.slice(-4).reduce((q,w)=>q+kgS(sv,w),0)/4;return best>0&&now<best*.6?"lässt nach":null}
-const ended=sv=>REP.slice(-3).every(w=>!(kgS(sv,w)>0))&&REP.some(w=>kgS(sv,w)>0);
+/* Ausgelaufen (v79): gezählt werden nur Wochen mit Bericht. Ab AUSN Berichtswochen ohne Verkauf -> eigene Kachel, wieder verkauft -> von selbst zurück */
+const AUSN=5;
+const outN=s=>{const l=lastW(s);return l==null?null:REP.filter(w=>w>l).length};
+const isOut=s=>{const n=outN(s);return n!=null&&n>=AUSN};
+const ended=sv=>{const n=outN(sv);return n!=null&&n>=2};
+const enL=s=>outN(s)+" Wo ohne Verkauf";
+/* wieder da: nach einer Pause von mind. AUSN Berichtswochen erneut verkauft, Rückkehr in den letzten 8 Berichtswochen */
+function backW(s){const ix=REP.map((w,i)=>kgS(s,w)>0?i:-1).filter(i=>i>=0);for(let k=ix.length-1;k>0;k--){if(ix[k]-ix[k-1]-1>=AUSN)return ix[k]>=REP.length-8?REP[ix[k]]:null}return null}
+let ausP=false,ausV="t",ausGo=null;
 let wkOpen=null,allWk=false;
 const PER=[["3 Monate",13],["6 Monate",26],["9 Monate",39],["Alle",0]];
 let per=0,sel=null,sorti=false,page="B";
@@ -1197,7 +1226,7 @@ const SBY=[["menge","Menge"],["delta","Veränderung"],["name","Name"]],TYF2=[["a
 let _pg=null,sortBy="menge",tyF="all",showZero=false,openK=null;
 function listCard(W){const W0=W,cw=W.rep,pw=prev(per)||[];
  /* Wochen vor dem ersten Verkauf einer Sorte zählen nicht als 0; Vergleich erst ab 3 Wochen davor */
- let L=vs.map(s=>{const f=firstW(s)??1e9,cS=cw.filter(w=>w>=f),pS=pw.filter(w=>w>=f),t=cS.reduce((q,w)=>q+kgS(s,w),0),a=cS.length?t/cS.length:0,b=pS.length?pS.reduce((q,w)=>q+kgS(s,w),0)/pS.length:0;return{s,t,a,b,d:pS.length>=3&&b>0?a/b-1:null}}).filter(r=>r.t>0||r.b>0);
+ let L=vs.map(s=>{const f=firstW(s)??1e9,cS=cw.filter(w=>w>=f),pS=pw.filter(w=>w>=f),t=cS.reduce((q,w)=>q+kgS(s,w),0),a=cS.length?t/cS.length:0,b=pS.length?pS.reduce((q,w)=>q+kgS(s,w),0)/pS.length:0;return{s,t,a,b,d:pS.length>=3&&b>0?a/b-1:null}}).filter(r=>(r.t>0||r.b>0)&&!isOut(r.s));
  const all=L.reduce((q,r)=>q+r.t,0)||1;L.forEach(r=>r.share=r.t/all);
  _pg=null;if(openK){const r=L.find(x=>x.s.key===openK);if(r){_pg={r,pw,cw,W0};return ""}openK=null}
  const cnt=k=>L.filter(r=>r.t>0&&(k==="all"||typOf(r.s.name)===k)).length;
@@ -1209,9 +1238,9 @@ function listCard(W){const W0=W,cw=W.rep,pw=prev(per)||[];
   let g=`<polygon points="0,${base+1} ${n*(bw+3)},${base+1} ${n*(bw+3)+dx},${base+1-dy} ${dx},${base+1-dy}" style="fill:var(--grid)"/>`;R8.forEach((w,i)=>{const v=kgS(s,w);g+=box3(i*(bw+3)+1,base,bw,Math.max(1.5,v/mx*(base-8)),dx,dy,i>=n-4?hot:"var(--eq2)",null,null,i)});
   const dc=d==null?"":d>=.05?"up":d<=-.05?"dn":"";
   const la=landArt(s.name);
-  return `<button class="stl" data-open="${esc(s.key)}">${la.svg}<span class="sw"><span class="sn">${esc(shortN(s.name))}</span><span class="lnd${la.g?" g":""}">${esc(la.lab)}</span><span class="sv"><b>${f1(a)}</b> kg/Wo</span><span class="sf"><span class="st" style="background:var(--${en?"dn2":st[1]});color:var(--${en?"odn2":st[2]})">${en?"ausgelaufen?":st[0]}</span><span class="pl ${dc}">${d==null?(a>0&&pw.length?"neu":""):(d>=0?"▲ ":"▼ ")+pct(d)}</span></span></span></button>`};
+  return `<button class="stl" data-open="${esc(s.key)}">${la.svg}<span class="sw"><span class="sn">${esc(shortN(s.name))}</span><span class="lnd${la.g?" g":""}">${esc(la.lab)}</span><span class="sv"><b>${f1(a)}</b> kg/Wo</span><span class="sf"><span class="st" style="background:var(--${en?"dn2":backW(s)!=null?"up1":st[1]});color:var(--${en?"odn2":backW(s)!=null?"oup1":st[2]})">${en?enL(s):backW(s)!=null?"wieder da":st[0]}</span><span class="pl ${dc}">${d==null?(a>0&&pw.length?"neu":""):(d>=0?"▲ ":"▼ ")+pct(d)}</span></span></span></button>`};
  const one=(r,i)=>{const{s,a,t,d,b}=r,x=lifeOf(s),op=s.key===openK;if(!x)return"";const st=LST(x),en=ended(s);
-  return `<div class="lr${op?" open":""}" data-x="${esc(s.key)}"><button class="lh"><b style="font-size:17px">${esc(shortN(s.name))}</b><span class="st" style="background:var(--${en?"dn2":st[1]});color:var(--${en?"odn2":st[2]})">${en?"ausgelaufen?":st[0]}</span></button>
+  return `<div class="lr${op?" open":""}" data-x="${esc(s.key)}"><button class="lh"><b style="font-size:17px">${esc(shortN(s.name))}</b><span class="st" style="background:var(--${en?"dn2":backW(s)!=null?"up1":st[1]});color:var(--${en?"odn2":backW(s)!=null?"oup1":st[2]})">${en?enL(s):backW(s)!=null?"wieder da":st[0]}</span></button>
    ${lifeSVG(s,x,W0,op?150:118,op?selW:null)}<button class="lh2"><span>Letzte 4 Wochen Ø ${f1(x.now)} kg, ${sayL(x)} (${f1(x.best)} kg).</span><span class="pl ${d==null?"":d>=.05?"up":d<=-.05?"dn":""}">${d==null?(a>0&&pw.length?"neu":"–"):(d>=0?"▲ ":"▼ ")+pct(d)}</span></button>
    <div class="sd">${op?detail(s,cw,pw,r):""}</div></div>`};
  return `<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><h2>Sorten im Zeitraum</h2><span class="hint">${sold.length} Sorten verkauft</span></div>
@@ -1330,6 +1359,7 @@ function renderS(){const W=win(per);
   return (nw.length?`<div class="card"><div class="hrow"><h2>Neu im Bericht</h2><span class="hint">${nw.length} ohne Profil</span></div><div class="lst">${nw.map(x=>`<div class="ln" style="flex-wrap:wrap"><span class="t"><b>${esc(x.name)}</b></span></div>`).join("")}</div></div>`:"")
   +(ex.length?`<div class="card"><div class="hrow"><h2>Ausgelaufen?</h2><span class="hint">3 Berichtswochen ohne Verkauf</span></div><div class="lst">${ex.map(x=>`<div class="ln"><span class="t"><b>${esc(x.name)}</b><small>zuletzt verkauft KW ${KL(REP.filter(w=>kgS(x,w)>0).pop())}</small></span></div>`).join("")}</div></div>`:"")})()}
   <div class="card"><div class="lst">${L.map(x=>`<div class="ln"><span class="t"><b>${esc(x.name)}</b><small>${esc(x.typ||"–")} · ${x.size||5} kg Charge${A.loss&&A.loss[x.name]!=null?` · ${f1(A.loss[x.name])} % Verlust`:""}</small></span>${x.aus?`<span class="pl w">ausgelaufen</span>`:""}</div>`).join("")}</div><a class="btnl" href="abpackhilfe.html#sort">Sortiment im Lager bearbeiten ›</a></div>`;return}
+ if(ausP){ausPage();return}
  if(sel){const s=vs.find(x=>x.key===sel),f=w=>kgS(s,w),a=avg(W.rep,f),sum=W.rep.reduce((q,w)=>q+f(w),0),sh=shopSum(W.rep,[s.key]),T=sh.l+sh.n;
   let u1=0,u2=0,uw=0;W.rep.forEach(w=>{const u=s.u&&s.u[w];if(u){u1+=+u["1000"]||0;u2+=+u["250"]||0;uw++}});
   const g=(A.reg||{})[Object.keys(A.reg||{}).find(n=>nb(n)===nb(s.name))]||null;
@@ -1342,18 +1372,63 @@ function renderS(){const W=win(per);
  const tr=x=>{const t=trend(x.s);if(!t||t.p==null)return"";const p=Math.round(t.p);return Math.abs(p)<10?`<span class="hint" style="font-size:12px">→ gleich</span>`:`<span style="font-size:12px;font-weight:700;color:${p>0?"var(--good)":"var(--warn)"}">${p>0?"↑ +":"↓ −"}${Math.abs(p)} %</span>`};
  const LC=listCard(W);
  if(_pg){const{r,pw,cw}=_pg,sx=r.s,x=lifeOf(sx),st=LST(x),en=ended(sx);
-  $("sB").innerHTML=`<div><h1>Zahlen</h1><p class="sub">Sorten · KW ${KL(W.lo)}–${KL(LAST)}</p></div><button class="zback" data-sback2 style="margin-bottom:-12px">‹ Sorten</button>${(()=>{const la=landArt(sx.name);return `<div class="sart">${la.svg}<span class="${la.g?"g":""}">${esc(la.lab)}</span></div>`})()}<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 class="zsubh" style="margin:0">${esc(shortN(sx.name))}</h2><span class="st" style="font-size:14px;font-weight:700;padding:5px 12px;border-radius:99px;background:var(--${en?"dn2":st[1]});color:var(--${en?"odn2":st[2]})">${en?"ausgelaufen?":st[0]}</span></div><div class="chp" id="sPer"></div>
+  $("sB").innerHTML=`<div><h1>Zahlen</h1><p class="sub">Sorten · KW ${KL(W.lo)}–${KL(LAST)}</p></div><button class="zback" data-sback2 style="margin-bottom:-12px">‹ Sorten</button>${(()=>{const la=landArt(sx.name);return `<div class="sart">${la.svg}<span class="${la.g?"g":""}">${esc(la.lab)}</span></div>`})()}<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 class="zsubh" style="margin:0">${esc(shortN(sx.name))}</h2><span class="st" style="font-size:14px;font-weight:700;padding:5px 12px;border-radius:99px;background:var(--${en?"dn2":backW(sx)!=null?"up1":st[1]});color:var(--${en?"odn2":backW(sx)!=null?"oup1":st[2]})">${en?enL(sx):backW(sx)!=null?"wieder da":st[0]}</span></div><div class="chp" id="sPer"></div>
   <div class="card"><div class="lr open" data-x="${esc(sx.key)}" style="border:0;padding:0">${lifeSVG(sx,x,W,170,selW)}<p style="margin:0;font-size:14px;color:var(--ink2)">Letzte 4 Wochen Ø ${f1(x.now)} kg, ${sayL(x)} (${f1(x.best)} kg).</p><div class="sd">${detail(sx,cw,pw,r)}</div></div></div>`;chips("sPer");scrollTo(0,0);return}
  $("sB").innerHTML=`<div><h1>Zahlen</h1><p class="sub">Sorten · KW ${KL(W.lo)}–${KL(LAST)}</p></div><div class="chp" id="sPer"></div>
  <div class="card"><div class="spl" style="height:26px">${[["esp","Espresso"],["fil","Filter"],["dec","Decaf"]].filter(([k])=>T3[k]>0).map(([k,l])=>`<i style="width:${T3[k]/all*100}%;background:var(--${k})">${T3[k]/all<.12?"":l+" "}${Math.round(T3[k]/all*100)} %</i>`).join("")}</div>
  </div>
  <div class="card">${LC}</div>
+ ${ausTile()}
  <button data-sorti>Sortiment · ${(A.sort||[]).filter(x=>!x.aus).length} Kaffees${(A.sort||[]).some(x=>x.aus)?`, ${(A.sort||[]).filter(x=>x.aus).length} ausgelaufen`:""}</button>`;chips("sPer");}
+/* ---------- Ausgelaufene Kaffees (v79) ---------- */
+const OUTL=()=>vs.filter(isOut).sort((a,b)=>lastW(b)-lastW(a)||a.name.localeCompare(b.name,"de"));
+/* Kennzahlen eines Kaffees über seine ganze Laufzeit: Ø nur über Wochen mit Bericht von erstem bis letztem Verkauf */
+function lifeK(s){const f=firstW(s),l=lastW(s),rw=REP.filter(w=>w>=f&&w<=l),sold=rw.filter(w=>kgS(s,w)>0),sum=rw.reduce((q,w)=>q+kgS(s,w),0),best=sold.reduce((p,w)=>kgS(s,w)>kgS(s,p)?w:p,sold[0]);
+ let u1=0,u2=0,uw=0;rw.forEach(w=>{const u=s.u&&s.u[w];if(u){u1+=+u["1000"]||0;u2+=+u["250"]||0;uw++}});return{f,l,rw,sold,sum,a:rw.length?sum/rw.length:0,best,u1,u2,uw,out:outN(s)}}
+/* Mini-Zeitleiste über alle Wochen: Balken = verkauft (eigener Maßstab), gestreift = kein Bericht */
+function lane(s,col,H){const n=ALLW.length,VW=300,cw=VW/n,bw=Math.max(2,cw*.72),mx=Math.max(...REP.map(w=>kgS(s,w)),.01);let g="";
+ ALLW.forEach((w,i)=>{const x=i*cw+(cw-bw)/2;if(!HAS(w)){g+=`<rect x="${x}" y="${H-3}" width="${bw}" height="3" style="fill:var(--hatch)"/>`;return}const v=kgS(s,w);
+  if(v<=0){g+=`<rect x="${x}" y="${H-1}" width="${bw}" height="1" style="fill:var(--line)"/>`;return}const h=Math.max(2,v/mx*(H-1));g+=`<rect x="${x}" y="${H-h}" width="${bw}" height="${h}" rx="1" style="fill:${col}"><title>KW ${KL(w)}: ${f1(v)} kg</title></rect>`});
+ return `<svg viewBox="0 0 ${VW} ${H}" preserveAspectRatio="none" aria-hidden="true">${g}</svg>`}
+function ausTile(){const O=OUTL();if(!O.length)return"";const sh=O.slice(0,5);
+ return `<button class="ausk" data-aus><span class="ah"><b>Ausgelaufene Kaffees</b><span>${O.length} Kaffee${O.length>1?"s":""}</span></span>
+ <span class="aml">${sh.map(s=>{const k=lifeK(s);return `<span class="n">${esc(shortN(s.name))}<small>KW ${KL(k.f)}–${KL(k.l)}</small></span>${lane(s,"var(--muted)",22)}`}).join("")}</span>
+ ${O.length>sh.length?`<span class="hint" style="font-size:12px">und ${O.length-sh.length} weitere</span>`:""}
+ <span class="hint" style="font-size:12px">Wandern hierher nach ${AUSN} Berichtswochen ohne Verkauf.</span><span class="go">Ansehen ›</span></button>`}
+/* Idee A: pro Kaffee seine Türme von erster bis letzter Verkaufswoche */
+function ausTow(s,k){const cal=ALLW.filter(w=>w>=k.f&&w<=k.l),n=cal.length,W=340,H0=150,base=H0-22,top=22,lw=30,id="a"+(++l3N),mx=Math.max(...cal.map(w=>kgS(s,w)),.1),hs=(base-top-8)/mx,
+ gap=n>20?2:n>10?4:6,bw=Math.min(30,(W-lw-12-gap*(n-1))/(n+.55)),dx=bw*.5,dy=bw*.34,c="var(--eq2)",hot="var(--accent)",xe=lw+n*(bw+gap)+dx;
+ let g=`<polygon points="${lw-6},${base+3} ${xe-dx+4},${base+3} ${xe+4},${base+3-dy} ${lw-6+dx},${base+3-dy}" style="fill:var(--grid)"/>`;
+ cal.forEach((w,i)=>{const xx=lw+i*(bw+gap);if(!HAS(w)){g+=`<polygon points="${xx},${base} ${xx+dx},${base-dy} ${xx+bw+dx},${base-dy} ${xx+bw},${base}" style="fill:var(--hatch)"><title>KW ${KL(w)}: kein Bericht</title></polygon>`;return}
+  const v=kgS(s,w);g+=`<g>`+box3(xx,base,bw,Math.max(1.5,v*hs),dx,dy,w===k.best?hot:c,null,null,i)+`<title>KW ${KL(w)}: ${f1(v)} kg</title></g>`;
+  if(w===k.best)g+=`<text x="${xx+bw/2+dx/2}" y="${base-v*hs-dy-4}" text-anchor="middle" style="fill:${hot};font-size:10.5px;font-weight:800">${f1(v)}</text>`});
+ const ya=base-k.a*hs;if(k.rw.length>1)g+=`<line x1="${lw-4}" x2="${xe}" y1="${ya}" y2="${ya}" style="stroke:var(--ink);stroke-opacity:.5;stroke-dasharray:4 4"/><text x="${lw-6}" y="${ya+4}" text-anchor="end" style="fill:var(--ink2);font-size:10.5px;font-weight:600">${f1(k.a)}</text>`;
+ const step=n>20?6:n>10?3:1;cal.forEach((w,i)=>{if(i%step===0||i===n-1)g+=`<text x="${lw+i*(bw+gap)+bw/2}" y="${base+17}" text-anchor="middle" style="fill:var(--muted);font-size:10px">${KL(w)}</text>`});
+ return `<svg viewBox="0 0 ${W} ${H0}" style="width:100%;display:block;overflow:visible" role="img" aria-label="kg je Woche">${g}</svg>`}
+function ausCard(s){const k=lifeK(s),kp=(a,b,c)=>`<div><span>${a}</span><b>${b}</b><small>${c}</small></div>`;
+ return `<div class="card ac" id="ac-${esc(s.key)}"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 style="margin:0">${esc(shortN(s.name))}</h2><span class="tag">zuletzt KW ${KL(k.l)}</span></div>
+ ${ausTow(s,k)}<div class="axl" style="justify-content:flex-end"><span class="hint" style="font-size:12px">${k.rw.length>1?"- - - Ø "+f1(k.a)+" kg · ":""}hell = beste${k.rw.length<ALLW.filter(w=>w>=k.f&&w<=k.l).length?" · gestreift = kein Bericht":""}</span></div>
+ <div class="kp">${kp("Lief",k.f===k.l?"KW "+KL(k.f):"KW "+KL(k.f)+"–"+KL(k.l),k.sold.length+(k.sold.length===1?" Woche":" Wochen")+" verkauft")+kp("Zusammen",f1(k.sum)+" kg","in "+k.rw.length+(k.rw.length===1?" Berichtswoche":" Berichtswochen"))+kp("Ø pro Woche",f1(k.a)+" kg","während er lief")
+  +kp("Weg seit",k.out+" Wochen","mit Bericht, ohne Verkauf")+kp("Beste","KW "+KL(k.best),f1(kgS(s,k.best))+" kg")+kp("250 g",k.uw?k.u2+" ×":"–",k.uw?"aus "+k.uw+(k.uw===1?" Woche":" Wochen")+" mit Tütenzahl":"keine Tütenzahlen")+kp("1 kg",k.uw?k.u1+" ×":"–",k.uw?"aus "+k.uw+(k.uw===1?" Woche":" Wochen")+" mit Tütenzahl":"keine Tütenzahlen")}</div></div>`}
+/* Idee B: Zeitstrahl, alle Kaffees über alle Wochen, wer kam wann und wer ging */
+function ausZeit(){const S=vs.filter(s=>firstW(s)!=null).sort((a,b)=>firstW(a)-firstW(b)||a.name.localeCompare(b.name,"de")),act=S.filter(s=>!isOut(s)),out=S.filter(isOut);
+ const row=(s,o)=>{const bk=backW(s);return `<button class="n${o?" o":""}"${o?` data-ausgo="${esc(s.key)}"`:""}>${esc(shortN(s.name))}${bk!=null?` <span style="color:var(--good);font-weight:700">↺</span>`:""}</button>${lane(s,o?"var(--muted)":"var(--accent)",18)}`};
+ return `<div class="card"><div class="hrow"><h2>Wer kam, wer ging</h2><span class="hint">KW ${KL(FIRST)}–${KL(LAST)}</span></div>
+ <div class="zt"><span></span><span class="ax"><span>KW ${KL(FIRST)}</span><span>KW ${KL(ALLW[Math.floor(ALLW.length/2)])}</span><span>KW ${KL(LAST)}</span></span>
+ <span class="g">Im Verkauf · ${act.length}</span>${act.map(s=>row(s,false)).join("")}
+ <span class="g">Ausgelaufen · ${out.length}</span>${out.map(s=>row(s,true)).join("")}</div>
+ <p class="hint" style="font-size:12.5px;margin:0">Jede Zeile ein Kaffee, ein Strich pro Woche, Höhe = kg im Verhältnis zur besten Woche dieses Kaffees. Unten gestreift = kein Bericht. ↺ = war weg und ist wieder da. Ausgelaufenen Namen antippen = seine Türme.</p></div>`}
+function ausPage(){const O=OUTL();
+ $("sB").innerHTML=`<div><h1>Zahlen</h1><p class="sub">Sorten · Ausgelaufen</p></div><div><button class="zback" data-sback>‹ Sorten</button><h2 class="zsubh">Ausgelaufene Kaffees</h2><p class="sub">Nach ${AUSN} Berichtswochen ohne Verkauf wandert ein Kaffee hierher. Wird er wieder verkauft, ist er von selbst zurück in der Liste. Wochen ohne Bericht zählen nicht mit.</p></div>
+ <div class="seg2" role="group" aria-label="Ansicht" style="align-self:flex-start">${[["t","Türme"],["z","Zeitstrahl"]].map(([k,l])=>`<button data-av="${k}" aria-pressed="${k===ausV}">${l}</button>`).join("")}</div>
+ ${ausV==="t"?(O.map(ausCard).join("")||`<p class="hint">Gerade ist kein Kaffee ausgelaufen.</p>`):ausZeit()}`;
+ if(ausGo){const e=document.getElementById("ac-"+ausGo);ausGo=null;if(e)e.scrollIntoView({block:"start"})}}
+
 function goPg(p){page=p;document.querySelectorAll("nav [data-pg]").forEach(x=>x.setAttribute("aria-selected",x.dataset.pg===p));$("pgB").hidden=p!=="B";$("pgS").hidden=p!=="S";scrollTo(0,0);p==="B"?renderB():renderS()}
-document.querySelector("nav").addEventListener("click",e=>{const b=e.target.closest("[data-pg]");if(b){sel=null;sorti=false;goPg(b.dataset.pg)}});
+document.querySelector("nav").addEventListener("click",e=>{const b=e.target.closest("[data-pg]");if(b){sel=null;sorti=false;ausP=false;goPg(b.dataset.pg)}});
 document.addEventListener("click",e=>{const stl=e.target.closest(".stl");if(stl){openK=stl.dataset.open;selW=null;renderS();scrollTo(0,0);return}if(e.target.closest("[data-sback2]")){openK=null;selW=null;renderS();return}const wkg=e.target.closest("g[data-wk]");if(wkg){const w=+wkg.dataset.wk;wkOpen=wkOpen===w?null:w;renderB();const r=document.querySelector(`[data-wk="${w}"].rowb,button[data-wk="${w}"]`);if(r&&wkOpen)r.scrollIntoView({block:"center",behavior:"smooth"});return}const ltw=e.target.closest(".lr [data-tw]");if(ltw){const k=ltw.closest(".lr").dataset.x,w=+ltw.dataset.tw;if(openK!==k){openK=k;selW=w}else selW=selW===w?null:w;renderS();return}const shb=e.target.closest(".lh,.lh2");if(shb){const k=shb.closest(".lr").dataset.x;openK=openK===k?null:k;selW=null;renderS();return}const zb=e.target.closest("[data-zero]");if(zb){showZero=!showZero;renderS();return}const sbb=e.target.closest("[data-sb]");if(sbb){sortBy=sbb.dataset.sb;renderS();return}const tyb=e.target.closest("[data-ty]");if(tyb){tyF=tyb.dataset.ty;renderS();return}const hs=e.target.closest("g[data-sel]");if(hs){sel=hs.dataset.sel;selW=null;scrollTo(0,0);renderS();return}const tw=e.target.closest("[data-tw]");if(tw){const r=tw.closest("[data-sel]");if(r&&!sel){sel=r.dataset.sel;scrollTo(0,0)}selW=selW===+tw.dataset.tw&&!r?null:+tw.dataset.tw;renderS();return}
  const b=e.target.closest("button");if(!b||b.closest("nav"))return;const d=b.dataset;
- if(d.per!=null)per=+d.per;else if(d.ent){ent=d.ent}else if(d.tst){tst=+d.tst}else if(d.nd){nd=d.nd}else if(d.sel){sel=d.sel;selW=null;scrollTo(0,0)}else if("sback" in d){sel=null;sorti=false;selW=null}else if("sorti" in d){sorti=true;scrollTo(0,0)}else if("allwk" in d){allWk=!allWk}else if(d.wk){wkOpen=wkOpen===+d.wk?null:+d.wk}else return;
+ if(d.per!=null)per=+d.per;else if(d.ent){ent=d.ent}else if(d.tst){tst=+d.tst}else if(d.nd){nd=d.nd}else if(d.sel){sel=d.sel;selW=null;scrollTo(0,0)}else if("sback" in d){sel=null;sorti=false;ausP=false;selW=null}else if("aus" in d){ausP=true;ausV="t";scrollTo(0,0)}else if(d.av){ausV=d.av}else if(d.ausgo){ausV="t";ausGo=d.ausgo}else if("sorti" in d){sorti=true;scrollTo(0,0)}else if("allwk" in d){allWk=!allWk}else if(d.wk){wkOpen=wkOpen===+d.wk?null:+d.wk}else return;
  page==="B"?renderB():renderS()});
 START();
 
