@@ -1494,4 +1494,61 @@ D.addEventListener("click",function(e){var box=e.target.closest&&boxOf(e.target)
   busy=true;try{fb&&fb()}catch(e){}busy=false;var z=snap();stack[idx]=key(z);keep();try{history.replaceState({zr:z,i:idx},"")}catch(e){}};
 })();
 </script>
+<script>
+/* laden-v90 Stelle halten: Nach einem Tippen baut die Seite oft ihre Ansicht neu auf. Ohne Hilfe rutscht dann am iPhone alles,
+   was unter einer geänderten Stelle liegt (Safari gleicht das nicht aus). Dieser Baustein merkt sich vor dem Tippen,
+   wo der angetippte Knopf (oder die Karte um ihn herum) auf dem Bildschirm steht, und schiebt die Seite danach genau dorthin zurück.
+   Nicht eingegriffen wird, wenn die Ansicht wechselt (Reiter, Unterseite, Blatt: window.ZR) oder die Seite selbst gezielt scrollt
+   (scrollTo, scrollBy, scrollIntoView, z. B. „Hin“ oder „nach oben“).
+   Außerdem: Einblend-Animationen (Balken wachsen, Kacheln steigen auf, Punkte hüpfen) laufen nur beim Öffnen einer Ansicht,
+   nicht bei jedem Tippen noch mal. Speichert nichts, ändert keine Daten. */
+(function(){
+ var D=document,W=window;if(!W.requestAnimationFrame||!D.querySelectorAll)return;
+ var EIN={t3up:1,mrise:1,dot:1,grow:1,rise:1};
+ var own=false,pageScrolled=false,live=null;
+ function wrap(o,n){var f=o[n];if(typeof f!=="function")return;o[n]=function(){if(live&&!own)pageScrolled=true;return f.apply(this,arguments)}}
+ wrap(W,"scrollTo");wrap(W,"scroll");wrap(W,"scrollBy");if(W.Element)wrap(Element.prototype,"scrollIntoView");
+ function zr(){try{return W.ZR?JSON.stringify(W.ZR.get()):""}catch(e){return ""}}
+ function esc(v){return W.CSS&&CSS.escape?CSS.escape(v):String(v).replace(/["\\]/g,"\\$&")}
+ function txt(e){return(e.textContent||"").replace(/\s+/g," ").trim().slice(0,60)}
+ /* Wie finde ich dieses Element nach dem Neuaufbau wieder? id, sonst data-Merkmale, sonst gleicher Text. Nur wenn eindeutig. */
+ function finder(e){
+  if(e.id){var id=e.id;return function(){return D.getElementById(id)}}
+  var at=[].filter.call(e.attributes,function(a){return a.name.indexOf("data-")===0&&a.name.indexOf("data-bw")!==0});
+  if(at.length){var s=e.tagName.toLowerCase()+at.map(function(a){return"["+a.name+'="'+esc(a.value)+'"]'}).join("");
+   try{if(D.querySelectorAll(s).length===1)return function(){return D.querySelector(s)}}catch(x){}}
+  var t=txt(e);if(t.length<2)return null;var tag=e.tagName,cl=e.className&&typeof e.className==="string"?e.className:"";
+  var same=function(){return[].filter.call(D.getElementsByTagName(tag),function(x){return(x.className||"")===cl&&txt(x)===t})};
+  if(same().length!==1)return null;return function(){var r=same();return r.length===1?r[0]:null};
+ }
+ function vis(e){var r=e.getBoundingClientRect();return r.height>0&&r.bottom>-200&&r.top<innerHeight+200}
+ function anchors(t){var out=[],e=t,n=0;
+  while(e&&e!==D.body&&e!==D.documentElement&&n<10){
+   if(vis(e)){var f=finder(e);if(f)out.push({el:e,f:f,top:e.getBoundingClientRect().top})}
+   var p=e.previousElementSibling,k=0;while(p&&k<2){if(vis(p)){var g=finder(p);if(g)out.push({el:p,f:g,top:p.getBoundingClientRect().top})}p=p.previousElementSibling;k++}
+   e=e.parentElement;n++}
+  return out}
+ function fix(){if(!live)return;var L=W.__stille={why:"",a:live.a.length};if(pageScrolled){L.why="Seite scrollt selbst";return}if(zr()!==live.z){L.why="Ansicht gewechselt";return}
+  for(var i=0;i<live.a.length;i++){var a=live.a[i],e=a.el.isConnected?a.el:a.f();if(!e||!e.isConnected)continue;var r=e.getBoundingClientRect();if(!r.height)continue;
+   var d=r.top-a.top;
+   /* Weit weg (z. B. „Alle zeigen“: der Knopf wandert unter die neue Liste) = nicht dem Knopf folgen, sondern dem, was darüber steht */
+   if(Math.abs(d)>Math.min(200,innerHeight*.3))continue;
+   L.i=i;L.d=Math.round(d);L.el=(e.id||e.className||e.tagName)+"";if(Math.abs(d)>1){own=true;W.scrollBy(0,d);own=false}return}L.why="kein Anker"}
+ function calmAnims(){if(!live||zr()!==live.z||!D.getAnimations)return;
+  D.getAnimations().forEach(function(an){if(an.animationName&&EIN[an.animationName]&&(an.pending||an.currentTime==null||an.currentTime<150))try{an.finish()}catch(e){}})}
+ function start(ev){var t=ev.target&&ev.target.closest?ev.target.closest("button,a,summary,label,[role=button],[data-k],[tabindex],g,rect,li,div"):null;if(!t||t.closest("nav,[data-eigen-halt]"))return; /* data-eigen-halt: Bereich hält seine Stelle schon selbst (Lager › Chargen, v88) */
+  pageScrolled=false;live={z:zr(),a:anchors(t),n:(live&&live.n||0)+1};setTimeout(after,0)}
+ /* Weiches Auf-/Zuklappen (Bewegung 5) verändert Höhen über ~0,4 s: währenddessen nicht nachregeln, erst am Ende einmal */
+ function folds(){if(!D.getAnimations)return[];return D.getAnimations().filter(function(a){if(a.animationName||a.playState!=="running"||!a.effect||!a.effect.getKeyframes)return false;
+  try{return a.effect.getKeyframes().some(function(k){return k.height!=null})}catch(e){return false}})}
+ function step(me,n){if(!live||live.n!==me)return;calmAnims();var f=folds();
+  if(f.length){Promise.all(f.map(function(a){return a.finished.catch(function(){})})).then(function(){requestAnimationFrame(function(){if(!live||live.n!==me)return;fix();live=null})});return}
+  fix();if(n<2)requestAnimationFrame(function(){step(me,n+1)});else live=null}
+ function after(){var me=live&&live.n;if(!me||live.done===me)return;live.done=me;step(me,0)}
+ /* Wischen/Ziehen des Nutzers beendet das Festhalten sofort */
+ ["touchmove","wheel"].forEach(function(n){addEventListener(n,function(){live=null},{passive:true,capture:true})});
+ D.addEventListener("click",start,true);addEventListener("click",after,false);
+ D.addEventListener("change",start,true);addEventListener("change",after,false);
+})();
+</script>
 </body></html>
