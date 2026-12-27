@@ -1736,8 +1736,7 @@ setTimeout(refresh,300);
      Alles nur über Ereignisse (kein Dauer-Timer), verändert keine gespeicherten Daten. „Bewegung reduzieren“ schaltet 1–5 ab; 6 bleibt als Schutz. -->
 <style>
 .bw-ov{position:fixed;z-index:9990;pointer-events:none;box-sizing:border-box}
-.bw-hold{position:fixed;z-index:9991;pointer-events:none;border-radius:12px;overflow:hidden}
-.bw-hold i{position:absolute;inset:0;background:var(--bad,#F08C7A);opacity:.32;transform:scaleX(0);transform-origin:left}
+html.bw-holding,html.bw-holding *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}
 .bw-tip{position:fixed;z-index:9992;pointer-events:none;left:50%;transform:translateX(-50%);background:rgba(20,18,16,.92);color:#EFE7DF;font:600 14px/1.2 "Helvetica Neue",Helvetica,Arial,sans-serif;padding:10px 14px;border-radius:12px;white-space:nowrap}
 .zar{transition:transform .45s cubic-bezier(.3,1.5,.5,1)!important}
 @media (prefers-reduced-motion:reduce){.zar{transition:none!important}}
@@ -1761,28 +1760,40 @@ var HOLDS={
  "wartung.html":[{t:"#eDel",y:"#eDelYes"}]
 }[PAGE]||[];
 var HOLD_MS=900,hb=null,hcfg=null,hT=null,hBox=null,hPass=false,hDown=0;
+// v84: Halte-Knöpfe nie Text auswählen / Lupe / Kontextmenü; Füllung liegt IM Knopf (wächst und federt mit, eigene Rundung, keine fremde Kante)
+if(HOLDS.length){var hs=D.createElement("style");hs.textContent=HOLDS.map(function(h){return h.t}).join(",")+"{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}";D.head.appendChild(hs)}
+var FILL="color-mix(in srgb,var(--bad,#F08C7A) 30%,transparent)",TINT="color-mix(in srgb,var(--bad,#F08C7A) 10%,transparent)";
+var FP=["padding-left","padding-right","margin-left","margin-right","border-radius","background-image","background-repeat","background-position","background-size"];
+function fillOn(b){var cs=getComputedStyle(b),bare=parseFloat(cs.paddingLeft)<4&&parseFloat(cs.paddingRight)<4,o={old:{}};
+ FP.forEach(function(k){o.old[k]=b.style.getPropertyValue(k)});
+ if(bare){b.style.paddingLeft=b.style.paddingRight="12px";b.style.marginLeft=(parseFloat(cs.marginLeft)-12)+"px";b.style.marginRight=(parseFloat(cs.marginRight)-12)+"px";b.style.borderRadius="10px"}
+ else if(parseFloat(cs.borderTopLeftRadius)<1)b.style.borderRadius="10px";
+ b.style.backgroundImage="linear-gradient("+FILL+","+FILL+"),linear-gradient("+TINT+","+TINT+")";b.style.backgroundRepeat="no-repeat";b.style.backgroundPosition="left top";b.style.backgroundSize="0% 100%,100% 100%";
+ o.a=b.animate([{backgroundSize:"0% 100%,100% 100%"},{backgroundSize:"100% 100%,100% 100%"}],{duration:HOLD_MS,easing:"linear",fill:"forwards"});o.b=b;return o}
+function fillOff(o,early){var b=o.b;function back(){if(o.a)o.a.cancel();FP.forEach(function(k){if(o.old[k])b.style.setProperty(k,o.old[k]);else b.style.removeProperty(k)});if(b.getAttribute("style")==="")b.removeAttribute("style")}
+ if(!b.isConnected){back();return}
+ if(early){var cur=getComputedStyle(b).backgroundSize;if(o.a)o.a.cancel();b.style.backgroundSize=cur;b.animate([{backgroundSize:cur},{backgroundSize:"0% 100%,100% 100%"}],{duration:180,easing:"ease-out"}).onfinish=back}
+ else setTimeout(back,220)}
 function holdCfg(el){if(!el||!el.closest)return null;var b=el.closest("button");if(!b||b.disabled)return null;for(var i=0;i<HOLDS.length;i++)if(b.matches(HOLDS[i].t))return{b:b,c:HOLDS[i]};return null}
 function tip(txt,r){var t=D.createElement("div");t.className="bw-tip";t.textContent=txt;t.style.top=Math.max(12,r.top-48)+"px";D.body.appendChild(t);
  t.animate([{opacity:0,transform:"translateX(-50%) translateY(6px)"},{opacity:1,transform:"translateX(-50%)"}],{duration:160,fill:"forwards"});
  setTimeout(function(){t.animate([{opacity:1},{opacity:0}],{duration:200,fill:"forwards"}).onfinish=function(){t.remove()}},1100)}
-function holdEnd(early){clearTimeout(hT);hT=null;if(hBox){var bx=hBox;hBox=null;
- if(early){var f=bx.firstChild,a=f.getAnimations()[0];if(a)a.pause();f.animate([{transform:getComputedStyle(f).transform},{transform:"scaleX(0)"}],{duration:200,easing:"ease-out",fill:"forwards"}).onfinish=function(){bx.remove()}}
- else bx.animate([{opacity:1},{opacity:0}],{duration:250,fill:"forwards"}).onfinish=function(){bx.remove()}}
- if(hb){hb.style.removeProperty("-webkit-user-select");hb=null}}
+function holdEnd(early){clearTimeout(hT);hT=null;if(hBox){var bx=hBox;hBox=null;fillOff(bx,early)}
+ H.classList.remove("bw-holding");hb=null}
 function holdFire(b,c){hPass=true;var oc=window.confirm;if(c.c)window.confirm=function(){return true};
  try{b.click()}finally{hPass=false;window.confirm=oc}
  if(c.y){var r0=b.getBoundingClientRect(),n=0;(function look(){var ys=[].slice.call(D.querySelectorAll(c.y)).filter(vis);
   if(ys.length){ys.sort(function(a,z){return Math.abs(a.getBoundingClientRect().top-r0.top)-Math.abs(z.getBoundingClientRect().top-r0.top)});ys[0].click();return}
   if(++n<8)requestAnimationFrame(look)})()}}
 D.addEventListener("pointerdown",function(e){var h=holdCfg(e.target);if(!h)return;if(e.pointerType==="mouse"&&e.button!==0)return;
- holdEnd(true);hb=h.b;hcfg=h.c;hDown=Date.now();var r=hb.getBoundingClientRect();
- hBox=D.createElement("div");hBox.className="bw-hold";hBox.style.cssText="left:"+r.left+"px;top:"+r.top+"px;width:"+r.width+"px;height:"+r.height+"px;border-radius:"+(css(hb,"border-radius")||"12px");
- hBox.appendChild(D.createElement("i"));D.body.appendChild(hBox);hBox.firstChild.animate([{transform:"scaleX(0)"},{transform:"scaleX(1)"}],{duration:HOLD_MS,easing:"linear",fill:"forwards"});
+ holdEnd(true);hb=h.b;hcfg=h.c;hDown=Date.now();H.classList.add("bw-holding");try{var sl=getSelection();sl&&sl.removeAllRanges()}catch(z){}
+ hBox=fillOn(hb);
  var b=hb,c=hcfg;hT=setTimeout(function(){hT=null;holdEnd(false);try{navigator.vibrate&&navigator.vibrate(15)}catch(z){}holdFire(b,c)},HOLD_MS)},true);
 D.addEventListener("pointermove",function(e){if(!hb)return;var r=hb.getBoundingClientRect(),m=24;if(e.clientX<r.left-m||e.clientX>r.right+m||e.clientY<r.top-m||e.clientY>r.bottom+m)holdEnd(true)},true);
 ["pointerup","pointercancel"].forEach(function(n){D.addEventListener(n,function(){if(hT){var b=hb;holdEnd(true);if(b&&vis(b))tip("Zum Bestätigen gedrückt halten",b.getBoundingClientRect())}},true)});
 D.addEventListener("scroll",function(){if(hT)holdEnd(true)},{passive:true,capture:true});
 D.addEventListener("contextmenu",function(e){if(holdCfg(e.target))e.preventDefault()},true);
+D.addEventListener("selectstart",function(e){if(hb||holdCfg(e.target))e.preventDefault()},true);
 // Normales Antippen löst diese Knöpfe nicht mehr aus. Ohne vorheriges Berühren (Tastatur, VoiceOver) geht es weiter wie bisher.
 D.addEventListener("click",function(e){if(hPass||!e.isTrusted)return;var h=holdCfg(e.target);if(!h)return;if(Date.now()-hDown<3000){e.preventDefault();e.stopImmediatePropagation()}},true);
 
