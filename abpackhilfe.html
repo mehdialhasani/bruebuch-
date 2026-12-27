@@ -1413,15 +1413,14 @@ let AREA=null;
 function setHead(){if(!AREA)return;const[p,t,s]=AREAS[AREA],w=$("pg"+p),h=w&&w.querySelector(".zsubh"),sb=w&&w.querySelector(".zbk .sub");if(h)h.textContent=t;if(sb)sb.textContent=s;
   if(AREA==="roast"){const d=$("fkD");if(d)d.open=true}}
 function goArea(a,noHist){AREA=AREAS[a]?a:null;document.body.dataset.area=AREA||"";
-  if(!noHist){try{if(AREA)history.pushState({la:1},"","#"+AREA);else history.replaceState(null,"",location.pathname+location.search)}catch(e){}}
+  if(!noHist&&location.hash){try{history.replaceState(history.state,"",location.pathname+location.search)}catch(e){}} /* laden-v87: Verlauf macht jetzt zurueck.html */
   goPg(AREA?AREAS[AREA][0]:"L");setHead()}
 /* laden-v74 Stil: in jedem Bereich bleibt der große Titel „Lager“, darunter „‹ Übersicht“, Bereichstitel (24 px) und die Erklärzeile */
 function stilHeads(){["W","R","S","K","V","X"].forEach(p=>{const w=$("pg"+p),b=w&&w.querySelector(":scope>.mback"),h=w&&w.querySelector(":scope>div>h1");if(!b||!h||w.querySelector(".zbk"))return;
   const hd=h.parentElement,sb=hd.querySelector(".sub"),z=document.createElement("div"),t=document.createElement("h2");z.className="zbk";t.className="zsubh";t.textContent=h.textContent;
   b.className="zback";b.textContent="‹ Übersicht";z.appendChild(b);z.appendChild(t);if(sb)z.appendChild(sb);hd.after(z);h.textContent="Lager"})}
 stilHeads();
-function lBack(){if(history.state&&history.state.la){history.back();return}goArea(null)}
-addEventListener("popstate",()=>{const h=(location.hash||"").slice(1);goArea(AREAS[h]?h:null,true)});
+function lBack(){if(window.ZRback)ZRback(()=>goArea(null));else goArea(null)}
 function renderL(){AN();let L=[];try{L=cgList()}catch(e){}
   const lossD=WD?WD.loss:16,wkg=Object.entries(A.wait).reduce((a,[k,w])=>a+(w.roh||0)*(1-(A.loss[k]!=null?A.loss[k]:lossD)/100),0) /* wie die Liste unter Geröstet und die Start-Kachel */,bags=Object.values(A.reg).reduce((a,g)=>a+(g.p1|0)+(g.p2|0),0),opn=L.filter(x=>!x.st).length;
   let eb={out:[]};try{eb=ebData()}catch(e){}
@@ -2567,7 +2566,9 @@ window.LAGER_SP={parse:spParse,pre:spPre,list:()=>cgList().map(x=>[x.id,x.n,x.e,
 render();renderW();
 goArea(AREAS[(location.hash||"").slice(1)]?(location.hash||"").slice(1):null,true);
 // laden-v41: aus der Röstwoche (abpackhilfe.html#check) direkt in den Wochen-Check
-if(location.hash==="#check"){try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}FROMR=true;AREA="check";document.body.dataset.area="check";try{ckStart()}catch(e){}}
+if(location.hash==="#check"){try{history.replaceState(history.state,"",location.pathname+location.search)}catch(e){}FROMR=true;AREA="check";document.body.dataset.area="check";try{ckStart()}catch(e){}}
+/* laden-v87 Zurück: Ansichts-Zustand für Zurück-Wischen (src/zurueck.html) */
+window.ZR={get:()=>({a:AREA,p:page,c:!!CK}),set:z=>{if(z.a!==AREA)goArea(z.a,true);if(z.p!==page)goPg(z.p);if(!z.c&&CK){CK=null;ckShow(false);renderR()}}};
 })();
 </script>
 
@@ -2865,6 +2866,42 @@ D.addEventListener("click",function(e){var box=e.target.closest&&boxOf(e.target)
   var opening=h1>h0,ofl=box.style.overflow;box.style.overflow="clip";
   box.animate([{height:h0+"px"},{height:h1+"px"}],{duration:opening?380:280,easing:EASE}).onfinish=function(){box.style.overflow=ofl};
   if(opening&&(box.tagName==="DETAILS"||box.classList.contains("zk")))[].forEach.call(box.children,function(c){if(c.matches("summary,.zh,.zar"))return;c.animate([{opacity:0,transform:"translateY(-6px)"},{opacity:1,transform:"none"}],{duration:300,delay:60,easing:"ease-out",fill:"backwards"})})})},true);
+})();
+</script>
+<script>
+/* laden-v87 Zurück: Zurück-Wischen und Zurück-Taste gehen eine Ansicht zurück (Reiter, Unterseite, Blatt), nicht gleich zur Startseite.
+   Jede Seite meldet ihren Ansichts-Zustand über window.ZR = {get(), set(z)}. Nach jedem Tippen wird verglichen:
+   neue Ansicht = neuer Eintrag im Verlauf; Ansicht wie der Eintrag davor (z. B. „‹ Sorten“) = einen Schritt zurück statt Eintrag doppelt.
+   Speichert nichts dauerhaft, nur sessionStorage (Liste der Ansichten dieser Sitzung). */
+(function(){
+ if(!window.ZR||!history.pushState)return;
+ var SK="zr."+location.pathname,stack=[],idx=0,busy=false,y0=0,goingBack=false;
+ function snap(){try{return ZR.get()}catch(e){return null}}
+ function key(z){return JSON.stringify(z)}
+ function keep(){try{sessionStorage.setItem(SK,JSON.stringify(stack))}catch(e){}}
+ function apply(z,y){busy=true;try{ZR.set(z)}catch(e){}busy=false;if(y!=null)setTimeout(function(){scrollTo(0,y)},0)}
+ /* Start: gleicher Eintrag (Neuladen) = Ansicht wiederherstellen, sonst neuer Anfang */
+ var st=history.state;
+ try{stack=JSON.parse(sessionStorage.getItem(SK)||"[]")}catch(e){stack=[]}
+ if(st&&st.zr&&typeof st.i==="number"&&stack[st.i]===key(st.zr)){idx=st.i;apply(st.zr,st.y);stack[idx]=key(snap());}
+ else{var z0=snap();idx=0;stack=[key(z0)];try{history.replaceState({zr:z0,i:0},"")}catch(e){}}
+ keep();
+ function check(){if(busy||goingBack)return;var z=snap();if(z==null)return;var k=key(z);if(k===stack[idx])return;
+  if(idx>0&&stack[idx-1]===k){goingBack=true;history.back();return}
+  try{var s=history.state||{};history.replaceState(Object.assign({},s,{y:y0}),"")}catch(e){}
+  idx++;stack=stack.slice(0,idx);stack.push(k);keep();
+  try{history.pushState({zr:z,i:idx},"")}catch(e){}}
+ function before(){y0=window.scrollY||0;setTimeout(check,0)}   /* nach allen Klick-Handlern vergleichen */
+ document.addEventListener("click",before,true);document.addEventListener("change",before,true);
+ addEventListener("popstate",function(e){var s=e.state;
+  if(!s||!s.zr||typeof s.i!=="number"){goingBack=false;return}   /* fremder Eintrag (z. B. Bild-Ansicht im Röstplan): deren eigene Logik */
+  goingBack=false;idx=s.i;
+  if(key(snap())!==key(s.zr))apply(s.zr,s.y);else if(s.y!=null)scrollTo(0,s.y);
+  stack[idx]=stack[idx]||key(s.zr);keep()});
+ /* für eigene Zurück-Knöpfe: einen Schritt zurück, wenn es einen gibt, sonst fb() */
+ window.ZRback=function(fb){if(idx>0){goingBack=true;history.back();return}
+  /* kein Schritt davor (z. B. direkt aus der Startseite in einen Bereich gesprungen): Ansicht hier ersetzen statt neuen Eintrag anlegen */
+  busy=true;try{fb&&fb()}catch(e){}busy=false;var z=snap();stack[idx]=key(z);keep();try{history.replaceState({zr:z,i:idx},"")}catch(e){}};
 })();
 </script>
 </body></html>
