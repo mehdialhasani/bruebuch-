@@ -744,7 +744,7 @@ html.bw-in body{animation:bwIn .34s cubic-bezier(.2,.8,.3,1) both}
       const wait = Object.values(ab.wait || {}).reduce((a, w) => a + (+(w && w.roh) || 0), 0);
       const st = [
         [!!(vk1 && vk1.weeks && vk1.weeks[TI]), "Bericht KW " + T + " laden", "roestplan.html"],
-        [!!(ab.chk && +ab.chk.w === TI), "Wochen-Check machen", "abpackhilfe.html#check"],
+        [!!((ab.chk && +ab.chk.w >= TI) || (ab.sub && +ab.sub.w >= TI)), "Verkaufte Tüten abziehen (automatisch mit dem Bericht)", "abpackhilfe.html#check"],
         [!!cur, "Röstliste auf Tage verteilen", "roestplan.html#chargen"],
         [!!cur && keys.length > 0 && nC === keys.length, cur && keys.length ? "Rösttage bestätigen (" + nC + " von " + keys.length + ")" : "Rösttage bestätigen", "roestplan.html#liste"],
         [!!cur && keys.length > 0 && nC === keys.length && wait < .5, "Abpacken" + (wait >= .5 ? " (" + Math.round(wait) + " kg roh warten)" : ""), "abpackhilfe.html"]];

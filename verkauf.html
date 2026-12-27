@@ -725,7 +725,45 @@ window.KERN = (() => {
   // letzte Berichtswoche in verkauf.v1
   const lastWeek = D => { const ks = D && D.weeks ? Object.keys(D.weeks).map(Number).filter(Boolean) : []; return ks.length ? Math.max(...ks) : null; };
 
-  return { OPEN_DAYS, ENDED_GAP, VKY, reg, fc, fc1, learn, ended, GK, gLoad, gSave, season, seasonDez, seasonFor, lastWeek };
+  /* laden-v86: verkaufte Tüten aus den Berichten sofort vom Regal abziehen (nicht erst im Wochen-Check).
+     Gleiche Rechnung wie der Wochen-Check: je Sorte die Berichtswochen nach dem letzten Abzug/Check,
+     nur Wochen, deren Sonntag nach der letzten Zählung liegt. Merkt sich die Woche in abpack.v1 .sub,
+     schreibt einen Verlauf-Eintrag t:"sub" (× im Lager-Verlauf gibt die Tüten zurück). */
+  const iso = d => { const z = n => String(n).padStart(2, "0"); return d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate()); };
+  const abzug = () => {
+    let A = null, K = null;
+    try { A = JSON.parse(localStorage.getItem("abpack.v1")); K = JSON.parse(localStorage.getItem("verkauf.v1")); } catch (_) { return null; }
+    if (!A || typeof A !== "object" || !A.reg || !K || !K.weeks || !Array.isArray(K.sorts)) return null;
+    const vs = K.sorts, ws = Object.keys(K.weeks).map(Number).filter(w => vs.some(s => s.u && s.u[w])).sort((a, b) => a - b);
+    if (!ws.length) return null;
+    const y = +(K.year || new Date().getFullYear()), L = ws[ws.length - 1];
+    const c = A.chk && +A.chk.y === y ? +A.chk.w : null, s0 = A.sub && +A.sub.y === y ? +A.sub.w : null;
+    if (c == null && s0 == null) { A.sub = { y, w: L, d: iso(new Date()), base: 1 }; try { localStorage.setItem("abpack.v1", JSON.stringify(A)); } catch (_) {} return null; }
+    const done = Math.max(c == null ? -1 : c, s0 == null ? -1 : s0);
+    if (done >= L) return null;
+    const nm = n => String(n || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+    const vk = n => { try { const v = window.CROP && CROP.vkSort(K, n); if (v) return v; } catch (_) {} const m = nm(n); return vs.find(x => nm(x.name) === m) || vs.find(x => nm(x.name).split(" ")[0] === m.split(" ")[0]) || null; };
+    const kwEnd = w => { const j = new Date(y, 0, 4, 12), d = (j.getDay() + 6) % 7; j.setDate(j.getDate() - d + (w - 1) * 7 + 6); return iso(j); };
+    const lastCount = n => { let d = (A.regD || {})[n] || ""; (A.log || []).forEach(l => { if (l.t === "reg" && l.n === n && l.d > d) d = l.d; }); return d || null; };
+    const take = {}, short = {}; let t1 = 0, t2 = 0;
+    Object.keys(A.reg).forEach(n => { const g = A.reg[n]; if (!g || ((g.p1 | 0) + (g.p2 | 0)) <= 0) return;
+      const v = vk(n); if (!v || !v.u) return; const lc = lastCount(n); let s1 = 0, s2 = 0;
+      ws.filter(w => w > done && w <= L && (!lc || kwEnd(w) >= lc)).forEach(w => { const u = v.u[w]; if (!u) return; s1 += u["1000"] | 0; s2 += u["250"] | 0; });
+      if (!s1 && !s2) return;
+      const a1 = Math.min(g.p1 | 0, s1), a2 = Math.min(g.p2 | 0, s2);
+      if (s1 > a1 || s2 > a2) short[n] = { p1: s1 - a1, p2: s2 - a2 };
+      if (!a1 && !a2) return;
+      take[n] = { p1: a1, p2: a2 }; g.p1 = (g.p1 | 0) - a1; g.p2 = (g.p2 | 0) - a2; t1 += a1; t2 += a2; });
+    const kl = w => VKY.kwOf(K, w).kw, from = done + 1, txt = "Verkauf " + (from === L ? "KW " + kl(L) : "KW " + kl(from) + "–" + kl(L)) + " abgezogen";
+    const prevSub = A.sub || null; A.sub = { y, w: L, d: iso(new Date()) };
+    if (t1 || t2) { A.log = Array.isArray(A.log) ? A.log : [];
+      A.log.unshift({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), d: iso(new Date()), t: "sub", y, w: L, from, take, short, prevSub, txt,
+        sub: [t2 ? t2 + " × 250 g" : "", t1 ? t1 + " × 1 kg" : ""].filter(Boolean).join(" · ") + " aus dem Bericht" + (Object.keys(short).length ? " · mehr verkauft als im Regal: " + Object.entries(short).map(([n, g]) => n.split(" ")[0] + " " + [g.p2 ? g.p2 + " × 250 g" : "", g.p1 ? g.p1 + " × 1 kg" : ""].filter(Boolean).join(" + ")).join(", ") + ", bitte zählen" : "") }); }
+    try { localStorage.setItem("abpack.v1", JSON.stringify(A)); } catch (_) { return null; }
+    return { w: L, t1, t2, take, short };
+  };
+
+  return { OPEN_DAYS, ENDED_GAP, VKY, reg, fc, fc1, learn, ended, GK, gLoad, gSave, season, seasonDez, seasonFor, lastWeek, abzug };
 })();
 </script>
 <script>
@@ -1078,7 +1116,7 @@ const SEED={"year":2026,"weeks":{"17":{"src":"bericht"},"19":{"src":"bericht"},"
 const VKY=KERN.VKY;
 let D=JSON.parse(JSON.stringify(SEED));
 try{const s=JSON.parse(localStorage.getItem("verkauf.v1"));if(s&&s.weeks)D=s}catch(e){}
-const save=()=>{try{localStorage.setItem("verkauf.v1",JSON.stringify(D))}catch(e){}};
+const save=()=>{try{localStorage.setItem("verkauf.v1",JSON.stringify(D))}catch(e){}try{KERN.abzug()}catch(e){}};
 const kwL=w=>VKY.kwOf(D,w).kw,KL=kwL;
 const thursday=(y,w)=>{const j4=new Date(Date.UTC(y,0,4)),d=j4.getUTCDay()||7;const mon=new Date(j4);mon.setUTCDate(j4.getUTCDate()-d+1+(w-1)*7);const t=new Date(mon);t.setUTCDate(mon.getUTCDate()+3);return{mon,t}};
 const dd=d=>String(d.getUTCDate()).padStart(2,"0")+"."+String(d.getUTCMonth()+1).padStart(2,"0")+".";
@@ -1101,6 +1139,7 @@ const rd=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const f1=v=>(Math.round(v*10+1e-9)/10).toLocaleString("de-DE",{minimumFractionDigits:1,maximumFractionDigits:1});
 const nb=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+try{KERN.abzug()}catch(e){}
 const A=rd("abpack.v1")||{};let K=D;
 let vs=[];
 let REP=[];   /* Wochen mit Bericht */

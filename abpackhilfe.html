@@ -690,7 +690,45 @@ window.KERN = (() => {
   // letzte Berichtswoche in verkauf.v1
   const lastWeek = D => { const ks = D && D.weeks ? Object.keys(D.weeks).map(Number).filter(Boolean) : []; return ks.length ? Math.max(...ks) : null; };
 
-  return { OPEN_DAYS, ENDED_GAP, VKY, reg, fc, fc1, learn, ended, GK, gLoad, gSave, season, seasonDez, seasonFor, lastWeek };
+  /* laden-v86: verkaufte Tüten aus den Berichten sofort vom Regal abziehen (nicht erst im Wochen-Check).
+     Gleiche Rechnung wie der Wochen-Check: je Sorte die Berichtswochen nach dem letzten Abzug/Check,
+     nur Wochen, deren Sonntag nach der letzten Zählung liegt. Merkt sich die Woche in abpack.v1 .sub,
+     schreibt einen Verlauf-Eintrag t:"sub" (× im Lager-Verlauf gibt die Tüten zurück). */
+  const iso = d => { const z = n => String(n).padStart(2, "0"); return d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate()); };
+  const abzug = () => {
+    let A = null, K = null;
+    try { A = JSON.parse(localStorage.getItem("abpack.v1")); K = JSON.parse(localStorage.getItem("verkauf.v1")); } catch (_) { return null; }
+    if (!A || typeof A !== "object" || !A.reg || !K || !K.weeks || !Array.isArray(K.sorts)) return null;
+    const vs = K.sorts, ws = Object.keys(K.weeks).map(Number).filter(w => vs.some(s => s.u && s.u[w])).sort((a, b) => a - b);
+    if (!ws.length) return null;
+    const y = +(K.year || new Date().getFullYear()), L = ws[ws.length - 1];
+    const c = A.chk && +A.chk.y === y ? +A.chk.w : null, s0 = A.sub && +A.sub.y === y ? +A.sub.w : null;
+    if (c == null && s0 == null) { A.sub = { y, w: L, d: iso(new Date()), base: 1 }; try { localStorage.setItem("abpack.v1", JSON.stringify(A)); } catch (_) {} return null; }
+    const done = Math.max(c == null ? -1 : c, s0 == null ? -1 : s0);
+    if (done >= L) return null;
+    const nm = n => String(n || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+    const vk = n => { try { const v = window.CROP && CROP.vkSort(K, n); if (v) return v; } catch (_) {} const m = nm(n); return vs.find(x => nm(x.name) === m) || vs.find(x => nm(x.name).split(" ")[0] === m.split(" ")[0]) || null; };
+    const kwEnd = w => { const j = new Date(y, 0, 4, 12), d = (j.getDay() + 6) % 7; j.setDate(j.getDate() - d + (w - 1) * 7 + 6); return iso(j); };
+    const lastCount = n => { let d = (A.regD || {})[n] || ""; (A.log || []).forEach(l => { if (l.t === "reg" && l.n === n && l.d > d) d = l.d; }); return d || null; };
+    const take = {}, short = {}; let t1 = 0, t2 = 0;
+    Object.keys(A.reg).forEach(n => { const g = A.reg[n]; if (!g || ((g.p1 | 0) + (g.p2 | 0)) <= 0) return;
+      const v = vk(n); if (!v || !v.u) return; const lc = lastCount(n); let s1 = 0, s2 = 0;
+      ws.filter(w => w > done && w <= L && (!lc || kwEnd(w) >= lc)).forEach(w => { const u = v.u[w]; if (!u) return; s1 += u["1000"] | 0; s2 += u["250"] | 0; });
+      if (!s1 && !s2) return;
+      const a1 = Math.min(g.p1 | 0, s1), a2 = Math.min(g.p2 | 0, s2);
+      if (s1 > a1 || s2 > a2) short[n] = { p1: s1 - a1, p2: s2 - a2 };
+      if (!a1 && !a2) return;
+      take[n] = { p1: a1, p2: a2 }; g.p1 = (g.p1 | 0) - a1; g.p2 = (g.p2 | 0) - a2; t1 += a1; t2 += a2; });
+    const kl = w => VKY.kwOf(K, w).kw, from = done + 1, txt = "Verkauf " + (from === L ? "KW " + kl(L) : "KW " + kl(from) + "–" + kl(L)) + " abgezogen";
+    const prevSub = A.sub || null; A.sub = { y, w: L, d: iso(new Date()) };
+    if (t1 || t2) { A.log = Array.isArray(A.log) ? A.log : [];
+      A.log.unshift({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), d: iso(new Date()), t: "sub", y, w: L, from, take, short, prevSub, txt,
+        sub: [t2 ? t2 + " × 250 g" : "", t1 ? t1 + " × 1 kg" : ""].filter(Boolean).join(" · ") + " aus dem Bericht" + (Object.keys(short).length ? " · mehr verkauft als im Regal: " + Object.entries(short).map(([n, g]) => n.split(" ")[0] + " " + [g.p2 ? g.p2 + " × 250 g" : "", g.p1 ? g.p1 + " × 1 kg" : ""].filter(Boolean).join(" + ")).join(", ") + ", bitte zählen" : "") }); }
+    try { localStorage.setItem("abpack.v1", JSON.stringify(A)); } catch (_) { return null; }
+    return { w: L, t1, t2, take, short };
+  };
+
+  return { OPEN_DAYS, ENDED_GAP, VKY, reg, fc, fc1, learn, ended, GK, gLoad, gSave, season, seasonDez, seasonFor, lastWeek, abzug };
 })();
 </script>
 <script>
@@ -1280,7 +1318,7 @@ function renderV(){AN();
   let h="",cur=null;
   B.forEach(x=>{const k=kwOf(x.d),key=k.y+"-"+k.w;if(key!==cur){cur=key;h+=`<h3>KW ${k.w}${k.y!==new Date().getFullYear()?" / "+k.y:""}</h3>`}
     if(x.l){const l=x.l,kg=l.t==="roast"?Object.values(l.add||{}).reduce((a,v)=>a+v,0):l.roh;
-      h+=`<div class="vl"><i class="dot" style="background:${l.t==="roast"?"var(--accent)":l.t==="pack"?"var(--good)":"var(--muted)"}"></i><span class="t">${esc(l.txt)}<small>${esc(dFmt(l.d))}${l.sub?" · "+esc(l.sub):""}</small></span>${l.t==="reg"?`<span class="v m">Inventur</span>`:l.t==="chk"?`<span class="v m">Check</span>`:l.t==="aka"?`<span class="v m">Namen</span>`:l.t==="korr"?`<span class="v m">= ${f1(l.kg)} kg</span>`:`<span class="v${l.t==="roast"?" p":""}">${l.t==="roast"?"+":"−"}${f1(kg)} kg roh</span>`}<button type="button" data-ldel="${l.id}" aria-label="Zurücknehmen">×</button></div>`;
+      h+=`<div class="vl"><i class="dot" style="background:${l.t==="roast"?"var(--accent)":l.t==="pack"?"var(--good)":"var(--muted)"}"></i><span class="t">${esc(l.txt)}<small>${esc(dFmt(l.d))}${l.sub?" · "+esc(l.sub):""}</small></span>${l.t==="reg"?`<span class="v m">Inventur</span>`:l.t==="chk"?`<span class="v m">Check</span>`:l.t==="sub"?`<span class="v m">Verkauf</span>`:l.t==="aka"?`<span class="v m">Namen</span>`:l.t==="korr"?`<span class="v m">= ${f1(l.kg)} kg</span>`:`<span class="v${l.t==="roast"?" p":""}">${l.t==="roast"?"+":"−"}${f1(kg)} kg roh</span>`}<button type="button" data-ldel="${l.id}" aria-label="Zurücknehmen">×</button></div>`;
       if(askL===l.id)h+=`<div class="ask"><span>${l.t==="aka"?"Zurücknehmen? Die Namen werden wieder getrennt gebucht und die Verknüpfung im Sortiment gelöst.":`Zurücknehmen? Die Mengen werden zurückgerechnet${l.bid?", die Buchung im Lager auch":""}.`}</span><div class="btns"><button type="button" data-ldelno="1">Abbrechen</button><button type="button" class="primary" data-ldelyes="${l.id}">Zurücknehmen</button></div></div>`;return}
     const b=x.b,s=silo(b.silo),v=b.t==="rein"?`<span class="v p">+${f1(b.kg)} kg</span>`:b.t==="stand"?`<span class="v m">= ${f1(b.kg)} kg</span>`:`<span class="v">−${f1(b.kg)} kg</span>`;
     const ex=b.t==="stand"&&b._diff!=null&&Math.abs(b._diff)>=.05?(b._diff>0?` · ${f1(b._diff)} kg verbraucht`:` · ${f1(-b._diff)} kg mehr als erwartet`):"";
@@ -1499,6 +1537,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("#chN button,#eig
 /* ---------- Woche: Bedarf aus Lightspeed, Rösttag aus dem Röstplan bestätigen, pro Sorte Tüten wählen (Schlüssel abpack.v1) ---------- */
 const AK="abpack.v1";
 const rLoad=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+try{KERN.abzug()}catch(e){}
 let A=rLoad(AK);if(!A||typeof A!=="object")A={v:1};
 const AN=()=>{A.sort=A.sort||[];A.reg=A.reg||{};A.wait=A.wait||{};A.conf=A.conf||{};A.loss=A.loss||{};A.log=A.log||[];A.pw=A.pw||{key:"",p:{}};if(!A.regMig)regMig();const m=new Map();A.sort.forEach(x=>{const c=norm0(x.name);(Array.isArray(x.aka)?x.aka:[]).forEach(a=>{const k=norm0(a);if(k&&c&&k!==c)m.set(k,c)})});AKA=m;akaMerge();return A};
 // einmalig: Tonnen von vor v28 hatten 10 kg; richtig ist das Röstgewicht von 2 Chargen
@@ -2034,6 +2073,7 @@ $("pgR").addEventListener("click",e=>{AN();
 // Eintrag aus dem Verlauf zurücknehmen
 function undoLog(id){AN();const l=A.log.find(x=>x.id===id);if(!l)return;
   if(l.t==="fr"){frUndo(l);A.log=A.log.filter(x=>x!==l);aSave();return}
+  if(l.t==="sub"){Object.entries(l.take||{}).forEach(([n0,g])=>{const n=A.reg[n0]?n0:(canon(n0)||n0),r=A.reg[n]||(A.reg[n]={p1:0,p2:0});r.p1=(r.p1|0)+(g.p1|0);r.p2=(r.p2|0)+(g.p2|0)});A.log=A.log.filter(x=>x!==l);aSave();return}
   if(l.t==="aka"){akaUndo(l);A.log=A.log.filter(x=>x!==l);aSave();AN();return}
   // laden-v78: Name umgebucht (aka)? Dann den Sortimentsnamen nehmen und nur die Differenz zurückrechnen
   const ak=n=>n!=null&&!A.wait[n]&&!A.reg[n]&&canon(n)!==n,cn=n=>ak(n)?canon(n):n;
@@ -2058,13 +2098,13 @@ function kwEnd(y,w){const j=new Date(y,0,4,12),d=(j.getDay()+6)%7;j.setDate(j.ge
 // Wochen mit Tüten-Zahlen im Verkaufsbericht (aufsteigend)
 function ckWeeks(K){const vs=K&&Array.isArray(K.sorts)?K.sorts:[];if(!K||!K.weeks)return[];return Object.keys(K.weeks).map(Number).filter(w=>vs.some(s=>s.u&&s.u[w])).sort((a,b)=>a-b)}
 function ckLatest(){const K=rLoad("verkauf.v1"),ws=ckWeeks(K);if(!ws.length)return null;const y=+(K.year||new Date().getFullYear()),w=ws[ws.length-1];return{K,y,w,kl:kL(w,y),key:y+"-"+w,ws}}
-const ckDue=L=>{AN();return !!L&&(!A.chk||A.chk.key!==L.key)&&!(A.chk&&A.chk.y===L.y&&A.chk.w>L.w)};
+const ckDue=L=>{AN();if(L&&A.sub&&A.sub.y===L.y&&A.sub.w>=L.w)return false;return !!L&&(!A.chk||A.chk.key!==L.key)&&!(A.chk&&A.chk.y===L.y&&A.chk.w>L.w)};
 // zuletzt gezählt: Wochen-Check oder Inventur im Regal
 function lastCount(n){AN();let d=(A.regD||{})[n]||"";A.log.forEach(l=>{if(l.t==="reg"&&l.n===n&&l.d>d)d=l.d});return d||null}
 function vkFor(K,n){const vs=K&&Array.isArray(K.sorts)?K.sorts:[],m=norm(n);try{const v=window.CROP&&CROP.vkSort(K,n);if(v)return v}catch(e){}return vs.find(x=>norm(x.name)===m)||vs.find(x=>norm(x.name).split(" ")[0]===m.split(" ")[0])||null}
 let CK=null,ckOpen=null,FROMR=false;
 function ckBuild(){AN();const L=ckLatest();if(!L)return null;
-  const prevW=A.chk&&A.chk.y===L.y&&A.chk.w<L.w?A.chk.w:L.w-1;
+  const sW=A.sub&&A.sub.y===L.y?A.sub.w:null,prevW=sW!=null&&sW>=L.w?L.w:Math.max(A.chk&&A.chk.y===L.y&&A.chk.w<L.w?A.chk.w:L.w-1,sW!=null?sW:-1);
   const act=A.sort.filter(x=>!x.aus).map(x=>x.name);
   const names=[...new Set(Object.keys(A.reg).filter(n=>(A.reg[n].p1|0)+(A.reg[n].p2|0)>0).concat(act).concat(L.K.sorts.filter(s=>s.u&&s.u[L.w]&&((s.u[L.w]["250"]|0)+(s.u[L.w]["1000"]|0))>0).map(s=>s.name).filter(n=>!Object.keys(A.reg).concat(act).some(x=>norm(x)===norm(n)||norm(x).split(" ")[0]===norm(n).split(" ")[0]))))];
   const rows=names.map(n=>{const g=A.reg[n]||{p1:0,p2:0},v=vkFor(L.K,n),lc=lastCount(n);let s1=0,s2=0;const used=[];
@@ -2079,6 +2119,7 @@ function ckRes(){const off=CK.rows.filter(r=>r.ist.p1!==r.soll.p1||r.ist.p2!==r.
 function ckBanner(id){const el=$(id);if(!el)return;const L=ckLatest();AN();
   if(id==="ckR"&&FROMR&&L&&!ckDue(L)){el.className="card ck-b";el.hidden=false;el.innerHTML=`<div class="hrow"><h2>Wochen-Check KW ${A.chk?kL(A.chk.w,A.chk.y):L.kl} erledigt ✓</h2></div><p class="hint" style="margin-top:-6px">Die Röstwoche rechnet jetzt mit dem gezählten Bestand.</p><a class="primary big" href="roestplan.html#chargen" style="display:flex;align-items:center;justify-content:center;text-decoration:none;border-radius:12px;font-weight:600;background:var(--accent);color:var(--accent-ink)">Zurück zur Röstwoche</a>`;return}
   if(L&&ckDue(L)){el.className="card ck-b";el.hidden=false;el.innerHTML=`<div class="hrow"><h2>Wochen-Check KW ${L.kl}</h2><span class="hint">ca. 5 Min.</span></div><p class="hint" style="margin-top:-6px">Der Bericht ist da. Regal und Kisten kurz zählen, dann stimmt der Bestand für Röstwoche und Zahlen.</p><button type="button" class="primary big" data-ckgo="1">Jetzt zählen</button>`;return}
+  if(id==="ckR"&&L&&A.sub&&A.sub.y===L.y&&A.sub.w>=L.w&&!(A.chk&&A.chk.y===L.y&&A.chk.w>=L.w)){el.className="ck-l";el.hidden=false;el.innerHTML=`<span class="hint">Verkauf bis KW ${kL(A.sub.w,A.sub.y)} ist abgezogen.${A.chk?" Zuletzt gezählt: KW "+kL(A.chk.w,A.chk.y)+".":""}</span><button type="button" class="lk" data-ckgo="1">Regal zählen</button>`;return}
   if(id==="ckR"&&A.chk){el.className="ck-l";el.hidden=false;el.innerHTML=`<span class="hint">Letzter Wochen-Check: KW ${kL(A.chk.w,A.chk.y)} am ${esc(dFmt(A.chk.d))}</span><button type="button" class="lk" data-ckgo="1">Nochmal zählen</button>`;return}
   if(id==="ckR"&&L){el.className="ck-l";el.hidden=false;el.innerHTML=`<button type="button" class="lk" data-ckgo="1">Wochen-Check machen</button>`;return}
   el.hidden=true;el.innerHTML=""}
