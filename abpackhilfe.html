@@ -539,6 +539,30 @@ body[data-area=m2] #pgS>:is(#lst,#rSum,#ebMore),body[data-area=m2] #ebC .ebg:not
 body[data-area=roast] #fkD{border:0;background:none;box-shadow:none;padding:0}
 /* laden-v72: Bereiche im Look der Simulation */
 /* laden-v76: Einsprechen */
+.sphl{font:16px/1.55 var(--f);padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--ink) 5%,transparent);word-wrap:break-word}
+.sphl .m0{opacity:.35}
+.sphl .ms{color:var(--accent);font-weight:600}
+.sphl .mn{font-weight:700;color:var(--ink)}
+.sphl .mq{font-weight:600;color:var(--sand,#d8b98a)}
+.sphl .ma{font-weight:600;color:var(--good,#7cc49a)}
+.sphl .md{font-weight:600;color:#8fb8ff}
+.sphl .mx,.sphl .mdel{opacity:.4;text-decoration:line-through}
+.spr .spd{color:#8fb8ff;font-weight:600}
+.spch button{display:inline-flex;flex-direction:column;align-items:center;line-height:1.15;padding:6px 10px}.spch i{font-style:normal;font-size:11px;opacity:.6}
+.sphl .m0{opacity:.32}.sphl .ms,.sphl .mn,.sphl .mq,.sphl .ma,.sphl .md{color:var(--ink);font-weight:650;opacity:1}
+.sphl .mx,.sphl .mdel{opacity:.32;text-decoration:line-through}
+.spl{gap:10px}
+.spl .spr{display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:14px 16px;border-radius:16px;background:color-mix(in srgb,var(--ink) 6%,transparent);border:0!important}
+.spl .spr.off{background:color-mix(in srgb,var(--ink) 3%,transparent)}.spr.off .spbig,.spr.off .spn{opacity:.55}
+.spl .spr.keep{background:none;border:1px dashed var(--line)!important}
+.sph{display:flex;align-items:center;gap:10px}.sph .spc{width:30px;height:30px;min-height:0;flex:none}.spn{font-weight:700;font-size:17px}.spa{flex:1;color:var(--muted);font-size:14px}
+.spbig{font-size:24px;font-weight:700;letter-spacing:-.01em;line-height:1.15}
+.spmeta{color:var(--muted);font-size:13.5px;line-height:1.4}
+.spr .spd{font-size:13.5px;font-weight:600;color:var(--accent)}
+.spask{display:flex;flex-direction:column;gap:6px;margin-top:4px}.spask>span{font-size:13.5px;font-weight:600}
+.spch{flex-wrap:wrap}.spch button{display:inline-flex;flex-direction:column;align-items:center;line-height:1.15;padding:7px 12px;font-size:15px;font-weight:600}.spch i{font-style:normal;font-size:11px;opacity:.6;font-weight:400}
+.spnote{display:flex;flex-direction:column;gap:3px;margin-top:2px}.spnote p{margin:0;font-size:13px;line-height:1.35}.spnote p.i{color:var(--muted)}.spnote p.w{color:var(--warn)}
+.spsrc{font-size:12.5px;color:var(--muted)}.spsrc summary{cursor:pointer;list-style:none;opacity:.7}.spsrc summary::-webkit-details-marker{display:none}.spsrc summary::before{content:"› "}.spsrc[open] summary::before{content:"⌄ "}.spsrc p{margin:4px 0 0;font-style:italic}
 #spN{display:none;flex-direction:column;gap:14px}
 body[data-area=say] #spN{display:flex}
 body[data-area=say] #pgW>:is(#missC,#roastC,#cmpC,#fkD,#chC,#chN){display:none!important}
@@ -2256,7 +2280,7 @@ function spClauses(t,SW){const out=[];t.split(/[;!?\n]+|\.(?!\d)| und dann | dan
   if(cur)out.push(cur)});return out}
 // Chargen-Nummern im Satz: 5014, „5014 bis 5018“, „5014 und 15“
 function spNums(c,L){const ids=[],has=id=>L.some(x=>x.id===id);let last=null;
-  const re=/(?<![\d,])(\d{1,4})(?![\d,])( ?(?:bis|-) ?(\d{1,4})(?![\d,]))?/g;let m;
+  const re=/(?<![\d,])(\d{1,4})(?!\d|,\d)( ?(?:bis|-) ?(\d{1,4})(?!\d|,\d))?/g;let m;
   while((m=re.exec(c))){const a=m[1],after=c.slice(m.index+m[0].length,m.index+m[0].length+12);
     if(a.length===4&&+a>=3000&&!/^ ?(g\b|gramm|kg|kilo)/.test(after)){const n=+a;if(m[3]){let b=+m[3];if(m[3].length<=2)b=+(a.slice(0,4-m[3].length)+m[3]);for(let k=n;k<=b&&k-n<=20;k++)ids.push("PR-"+k)}else ids.push("PR-"+n);last=a;continue}
     if(last&&a.length<=2&&/(und|,) ?$/.test(c.slice(Math.max(0,m.index-5),m.index))&&!/^ ?(x\b|mal|stück|tüte|kilo|kg|g\b|gramm|×|250|1000|tonne|kiste)/.test(after)){const id="PR-"+last.slice(0,4-a.length)+a.padStart(a.length,"0");if(has(id)){ids.push(id);continue}}}
@@ -2266,6 +2290,7 @@ function spSizes(c){const c250=/250|viertel|kleine/.test(c),c1k=/kilo(?! ?roh)|1
   else if((m=c.match(/(?<![\d,])(\d{1,3}) (?:kilo|kg)(?! ?roh)/))&&m[1]!=="1"&&/250|kleine|rest/.test(c))s1c=+m[1];
   const half=/halb (?:kilo|1 ?kg)|hälfte (?:kilo|1 ?kg)|halbe halbe|halb und halb/.test(c);
   if((m=c.match(/(?<![\d,])(\d{1,3}) ?(?:x|mal|×|stück|tüten)? ?(?:à |a |zu |mit )?(?:250|kleine)/))&&m[1]!=="250")s2c=+m[1];
+  if(s1c==null&&(m=c.match(/kilo ?tüten?\D{0,30}?(?<![\d,])(\d{1,3}) ?stück/)))s1c=+m[1];
   return{c250:c250||s2c!=null||half,c1k:c1k||s1c!=null||half,s1c,s2c,half}}
 function spKgVal(c){const m=c.match(/(\d+(?:,\d+)?) ?(kg|kilo)/)||c.match(/(?:auf|zu|sind|ist|nur|noch) (\d+(?:,\d+)?)(?![\d])/);return m?Math.round(+m[1].replace(",",".")*100)/100:null}
 // Größe für eine Gruppe gleicher Sorte: Tüten aus dem Röstgewicht
@@ -2276,51 +2301,145 @@ function spPackCalc(it){const kg=it.kg;let s1=0,s2=0;
     s2=it.s2c!=null?Math.min(it.s2c,Math.floor((kg-s1)/.25+1e-9)):Math.floor((kg-s1)/.25+1e-9)}
   it.s1=s1;it.s2=s2;it.rest=Math.round((kg-s1-s2*.25)*100)/100}
 // Der ganze Text -> Liste von Buchungs-Vorschlägen
-function spParse(text){const L=cgList(),SW=spSortWords(L),t=spPre(text),C=spClauses(t,SW),items=[],used=new Set(),miss=[];let prev=null;
-  C.forEach(c=>{let act=spAct(c),sz=spSizes(c);const words=spWords(spAct(c)==="fr"?c.replace(SPFR," "):c,SW),ids=spNums(c,L);
+// laden-v83: locker reden + Datum. Datum („gestern“, „Montag“, „am 21.“, „21.12.“, „21. Dezember“) gilt ab da, bis ein neues kommt.
+const SPMON={januar:1,februar:2,"märz":3,maerz:3,april:4,mai:5,juni:6,juli:7,august:8,september:9,oktober:10,november:11,dezember:12};
+const SPWD={sonntag:0,montag:1,dienstag:2,mittwoch:3,donnerstag:4,freitag:5,samstag:6};
+const SPORD={er:1,erst:1,zwei:2,drit:3,vier:4,"fünf":5,sech:6,sechs:6,sieb:7,sieben:7,ach:8,acht:8,neun:9,zehn:10,elf:11,"zwölf":12};
+let SPD=[],SPCUR=null;
+function spOrd(w){if(SPORD[w]!=null)return SPORD[w];if(SPW[w]!=null)return SPW[w];const v=spDe(w);return v!=null&&v>0&&v<=31?v:null}
+function spMkDate(dd,mm,yy){const T=new Date();T.setHours(12,0,0,0);let y=yy?(yy<100?2000+yy:yy):T.getFullYear();
+  if(!mm){mm=T.getMonth()+1;let d=new Date(y,mm-1,dd,12);if(d>T){mm--;if(mm<1){mm=12;y--}}}
+  else if(!yy&&new Date(y,mm-1,dd,12)>T)y--;
+  const d=new Date(y,mm-1,dd,12);if(d.getDate()!==dd)return null;return iso(d)}
+function spDateTok(t){SPD=[];const add=v=>{if(!v)return" ";SPD.push(v);return" zzd"+"abcdefghijklmnop"[Math.min(SPD.length-1,15)]+" "};
+  const T=new Date();T.setHours(12,0,0,0);const back=n=>{const d=new Date(T);d.setDate(d.getDate()-n);return iso(d)};
+  const MON=Object.keys(SPMON).join("|");
+  t=t.replace(new RegExp("\\b(?:am |den |vom )?(\\d{1,2})\\.(\\d{1,2})\\.(\\d{2,4})?","g"),(m,a,b,c)=>add(+b>=1&&+b<=12?spMkDate(+a,+b,c?+c:0):null));
+  t=t.replace(new RegExp("\\b(?:am |den |vom )?(\\d{1,2})\\.? ("+MON+")\\b","g"),(m,a,b)=>add(spMkDate(+a,SPMON[b])));
+  t=t.replace(new RegExp("\\b(?:(am|den|vom) )?([a-zäöüß]+?)(sten|ten|ster|ter|stem|tem)\\b(?: ("+MON+"))?","g"),(m,p,st,suf,mo)=>{if(!p&&!mo)return m;const v=spOrd(st);return v?add(spMkDate(v,mo?SPMON[mo]:0)):m});
+  t=t.replace(/\b(?:am|den|vom) (\d{1,2})\.?(?![\d,.]| ?(?:uhr|kilo|kg|gramm|g\b|chargen?|tüten|stück|x\b|mal))/g,(m,a)=>add(spMkDate(+a,0)));
+  t=t.replace(/\bvor ?gestern\b/g,()=>add(back(2))).replace(/\bgestern\b/g,()=>add(back(1))).replace(/\bheute\b/g,()=>add(back(0)));
+  t=t.replace(/\b(?:am |letzten |letzter |vergangenen )?(sonntag|montag|dienstag|mittwoch|donnerstag|freitag|samstag)\b/g,(m,w)=>{let n=(T.getDay()-SPWD[w]+7)%7;if(n===0&&/letzte|vergangen/.test(m))n=7;return add(back(n))});
+  return t}
+// Füllwörter weg, Selbstkorrekturen („5064, nee, 5065“, „nicht 5064, sondern 5065“) auflösen
+const SPFILL=/(^|\s)(äh+m?|ähm+|öhm|hm+|halt|sozusagen|quasi|irgendwie|genau|okay|ok|ja|eben|naja|na)(?=[\s,]|$)/g;
+const SPCORR=/(?:^|[\s,])(nee|nein|ne(?=\s*,)|ich mein(?:e|te)?|quatsch|sorry|korrektur|falsch gesagt|warte|moment)(?=[\s,]|$)/;
+function spFix(t){t=t.replace(SPFILL,"$1").replace(/\s+/g," ");
+  const exp=(a,b)=>b.length<4&&a.length===4?a.slice(0,4-b.length)+b:b;
+  t=t.replace(/\bnicht (\d{4}) ?,? ?sondern (\d{2,4})\b/g,(m,a,b)=>exp(a,b));
+  t=t.replace(/\b(\d{4}) ?,? ?(?:und )?nicht (\d{2,4})\b(?! ?(?:kilo|kg|gramm))/g,"$1");
+  for(let k=0;k<12;k++){const m=t.match(SPCORR);if(!m)break;const i=m.index+(m[0].length-m[1].length);let L=t.slice(0,i).replace(/[\s,]+$/,""),R=t.slice(i+m[1].length).replace(/^[\s,]*(?:doch |also |sondern |äh )*/,"");
+    const pw=L.match(/(\S+)$/),nx=R.match(/^(\S+)/);if(!nx){t=L+" "+R;continue}
+    if(pw){let drop=pw[1];const unit=/^(kilo|kg|gramm|g|tüten?|kilotüten?)$/.test(drop.replace(/[.,]$/,""));L=L.slice(0,L.length-drop.length).replace(/\s+$/,"");
+      if(unit){const q=L.match(/(\S+)$/);if(q&&/^\d/.test(q[1]))L=L.slice(0,L.length-q[1].length)}
+      if(/^\d{4}$/.test(drop)&&/^\d{2,3}$/.test(nx[1]))R=exp(drop,nx[1])+R.slice(nx[1].length)}
+    t=L+" "+R}
+  return" "+t.replace(/\s+/g," ").trim()+" "}
+function spPre2(text){const raw=" "+String(text||"").toLowerCase().replace(/[„“"'’«»]/g," ").replace(/\s+/g," ")+" ";return spFix(spPre(spDateTok(raw))).replace(/,? (?:und |aber )?((?:die|der|alle) (?:anderen?|restlichen?|übrigen?)|(?:die |der )?rest (?:davon|von der sorte))\b/g,". $1").replace(/,? (?:und |aber )?((?:\d{1,2}|die 1) (?:davon|der chargen|charge davon))\b/g,". $1")}
+// laden-v83: „Huila 5100 liegt im Regal, die andere wurde abgepackt“ – genannte Charge bleibt offen, die übrigen offenen der Sorte werden gebucht
+const SPKEEP=/\b(liegt|liegen|lag|steht|stehen)\b.*\b(hier|da|noch|regal|im lager)\b|\bnoch da\b|\bist noch\b|\bsind noch\b|\bbleibt\b|\bübrig\b|\bnoch offen\b/;
+const SPOTH=/\b(anderen?|restlichen?|übrigen?|rest)\b/;let SPKP=null;
+// Datum-Marke aus dem Satzteil nehmen; nur Datum = kein „nicht verstanden“
+function spDateCl(c){const m=c.match(/zzd([a-p])/g);if(m){const v=SPD["abcdefghijklmnop".indexOf(m[m.length-1].slice(3))];if(v)SPCUR=v}
+  const r=c.replace(/\s*zzd[a-p]\s*/g," ").replace(/\s+/g," ");return r.replace(/\b(ich|habe|hab|hat|haben|wir|was|noch|die|der|das|den|dann|und|auch|da|am|es|gemacht|waren|war)\b/g,"").replace(/[\s,]/g,"")?r:null}
+const spDFmt=d=>{const t=today(),y=new Date();y.setDate(y.getDate()-1);const g=iso(y);return(d===t?"heute":d===g?"gestern":"")+(d===t||d===g?", ":"")+dFmt(d)};
+// Live-Markierung: was die App aus dem Gesagten nimmt, der Rest wird grau
+function spMark(text){const L=(()=>{try{return cgList()}catch(e){return[]}})(),SW=spSortWords(L);let prevSig=-1;const out=[];
+  const toks=String(text||"").split(/(\s+|[,.;!?]+(?=\s|$))/);
+  const MON=new RegExp("^("+Object.keys(SPMON).join("|")+")$");
+  toks.forEach((tk,i)=>{if(!tk||/^\s+$|^[,.;!?]+$/.test(tk)){out.push([tk,""]);return}
+    const w=tk.toLowerCase().replace(/[„“"'’«»()]/g,""),p=spPre(" "+w+" ").trim();let c="";
+    if(SPCORR.test(" "+w+" ")&&!/^ne$/.test(w)||/^ne$/.test(w)&&/^,/.test(toks[i+1]||"")){c="x";if(prevSig>=0)out[prevSig][1]="del"}
+    else if((SPFILL.lastIndex=0,SPFILL.test(" "+w+" "))){c="";SPFILL.lastIndex=0}
+    else if(/^(heute|gestern|vorgestern)$/.test(w)||SPWD[w]!=null||MON.test(w)||/^\d{1,2}\.\d{1,2}\.?(\d{2,4})?$/.test(w)||/^[a-zäöüß]+(sten|ten)$/.test(w)&&spOrd(w.replace(/(sten|ten|ster|ter)$/,""))&&/^(am|den|vom)$/i.test((toks[i-2]||"").trim()))c="d";
+    else if(/^\d{1,2}$/.test(p)&&(/^(am|den|vom)$/.test((toks[i-2]||"").trim().toLowerCase())||MON.test((toks[i+2]||"").toLowerCase().replace(/[.,]/g,""))))c="d";
+    else if(/^\d{4}$/.test(p)&&+p>=3000)c=/^(nicht)$/.test((toks[i-2]||"").trim().toLowerCase())?"del":"n";
+    else if(/^(250|1000|kilo|kg|gramm|g|tüten?|kilotüten?|kleine|große|halb|hälfte|rest|viertel)$/.test(p)||/^\d{1,3}(,\d+)?$/.test(p))c="q";
+    else if(/^(abgepackt|verpackt|eingetütet|abgefüllt|gepackt|tonne|kiste|eigenbedarf|mühle|lose|regal|falsch|richtig|korrigier\w*|bestand|first|fürst|furst|roast|rost|röst|teströstung|testcharge|unverpackt|chargen?)$/.test(w))c="a";
+    else if(w.length>2&&spWords(" "+w+" ",SW).length)c="s";
+    out.push([tk,c]);SPFILL.lastIndex=0;if(c&&c!=="x"&&c!=="del")prevSig=out.length-1});
+  return out.map(([tk,c])=>c?`<span class="m${c}">${esc(tk)}</span>`:/^\s+$/.test(tk)?tk:`<span class="m0">${esc(tk)}</span>`).join("")}
+function renderMark(){const h=$("spHL"),t=$("spT");if(!h||!t)return;const v=t.value.trim();h.hidden=!v;h.innerHTML=v?spMark(v):""}
+function spRedate(x,d){if(!d||d===today())return;if(x.log){const l=A.log.find(y=>y.id===x.log);if(l)l.d=d}(x.ids||[]).forEach(id=>{if(CG.b[id])CG.b[id].d=d});aSave();cgSave()}
+let SPBI=null;
+function spPickToggle(it,id){const L=cgList();it.ids=it.ids.includes(id)?it.ids.filter(x=>x!==id):it.ids.concat([id]);
+  if(it.need===1&&it.ids.length>1)it.ids=[id];
+  const X=it.ids.map(k=>L.find(y=>y.id===k)).filter(Boolean);it.ids=X.map(x=>x.id);it.kg=Math.round(X.reduce((a,x)=>a+x.e,0)*1000)/1000;
+  const ph=X.filter(x=>x.ph).length,rn=X.filter(x=>!x.ph).map(zNo);it.nos=rn.join(" + ")+(ph?(rn.length?" + ":"")+ph+(ph===1?" Charge":" Chargen")+" ohne Nr.":"");
+  if(["t2","t1","mix"].includes(it.k))spPackCalc(it);if(it.k==="ton")it.nt=Math.max(1,Math.round(X.length/2));
+  it.warn=it.warn.filter(w=>!/Antippen\.$|^Keine Nummer gesagt|^Es sind \d+ andere/.test(w));
+  if(it.need&&X.length!==it.need)it.warn.push("Bitte "+(it.need===1?"eine":it.need)+" antippen.");
+  it.on=X.length>0&&(!it.need||X.length===it.need)}
+
+function spParse(text){const L=cgList(),SW=spSortWords(L),t=spPre2(text),C=spClauses(t,SW),items=[],used=new Set(),miss=[];let prev=null;
+  SPCUR=null;const _ip=items.push.bind(items);items.push=(...a)=>{a.forEach(x=>{if(!x.d)x.d=SPCUR});return _ip(...a)};
+  SPKP=null;let CTX=null;C.forEach(c=>{c=spDateCl(c);if(c===null)return;
+    if(SPKEEP.test(c)&&SPOTH.test(c)&&!/abgepackt|verpackt|eingetütet|tonne|kiste|mühle|first|eigenbedarf/.test(c)&&!spNums(c,L).length)return; // „die andere liegt noch da“: nichts zu buchen
+    {const w0=spWords(c,SW);if(w0.length&&!spAct(c)&&!spNums(c,L).length&&/\b(hatten|hatte|haben|hab|waren|gab|gibt|sind)\b|\d{1,2} chargen?/.test(c)){const m=c.match(/(?<![\d,])(\d{1,2}) ?chargen?/);CTX={w:w0,n:m?+m[1]:null};return}}
+    if(SPKEEP.test(c)&&!SPOTH.test(c)&&!/abgepackt|verpackt|eingetütet|tonne|kiste|mühle|first|eigenbedarf|falsch|richtig/.test(c)){const kid=spNums(c,L);if(kid.length){const X=kid.map(id=>L.find(y=>y.id===id)).filter(Boolean),n=X[0]?X[0].n:null;let kw=spWords(c,SW);if(!kw.length&&n)kw=spWords(" "+spPre(n)+" ",SW);SPKP={w:kw,ids:kid};
+      items.push({k:"keep",src:c.trim(),n,nos:kid.map(i=>i.replace(/^PR-/,"")).join(" + "),kg:Math.round(X.reduce((a,x)=>a+x.e,0)*1000)/1000,ids:[],warn:X.length<kid.length?["Nummer gibt es nicht."]:[],on:false});return}}
+    let act=spAct(c),sz=spSizes(c);let words=spWords(spAct(c)==="fr"?c.replace(SPFR," "):c,SW),ids=spNums(c,L);let oth=false,need=null;if(!ids.length&&SPKP&&SPOTH.test(c)){if(!words.length)words=SPKP.w;oth=true}
+    else if(!ids.length&&!words.length&&CTX){const m=c.match(/(?:^|\s)(\d{1,2}|die eine|eine?)\s+(?:davon|der chargen|charge davon)\b/)||(SPOTH.test(c)?[0,"1"]:null)||(/\bdavon\b/.test(c)?[0,"1"]:null);if(m){words=CTX.w;need=/\d/.test(m[1])?+m[1]:1;if(SPOTH.test(c))oth=true}}
     if(!act&&prev&&(ids.length||words.length)){act=prev.act;if(!sz.c250&&!sz.c1k)sz=prev.sz}
     if(!act||(!ids.length&&!words.length)){miss.push(c.trim());return}
     prev={act,sz};const src=c.trim();
     if(act==="korr"){const v=spKgVal(c),n=(()=>{let R=[];try{R=rowsW()}catch(e){}const r=R.filter(x=>spIsSort(x.n,words));return r.sort((a,b)=>b.w-a.w)[0]})();
       if(!words.length||ids.length){items.push({k:"korr",src,warn:["Das Gewicht einer einzelnen Charge kommt aus Cropster. Bitte dort korrigieren und neu laden."],on:false,ids:[]});return}
       items.push({k:"korr",n:n?n.n:null,v,w0:n?n.w:null,ids:[],src,warn:[!n?"Diese Sorte ist gerade nicht im Lager.":"",v==null?"Keine Menge in kg verstanden.":""].filter(Boolean),on:!!n&&v!=null});return}
-    let pick=[],warn=[];
+    let pick=[],warn=[],cand=null;
     if(ids.length){ids.forEach(id=>{const x=L.find(y=>y.id===id),no=id.replace(/^PR-/,"");
         if(!x){warn.push(no+" gibt es nicht (oder noch nicht aus Cropster geladen).");return}
         if(used.has(id)){warn.push(no+" steht schon weiter oben.");return}
         if(x.st){warn.push(no+" ist schon gebucht: "+(CGS[x.st.s]?CGS[x.st.s][0]:x.st.s)+" am "+dFmt(x.st.d)+".");return}
         if(words.length&&x.n&&!spIsSort(x.n,words)){warn.push(no+" ist "+zShort(x.n)+", nicht wie gesagt.");x.bad=1}
         pick.push(x)})}
-    else{const O=L.filter(x=>!x.st&&x.n&&spIsSort(x.n,words)&&!used.has(x.id)),cm=c.match(/(\d{1,2}) ?chargen?\b/);
-      if(!O.length)warn.push("Keine offene Charge von "+words.join(", ")+".");
+    else{const O=L.filter(x=>!x.st&&x.n&&spIsSort(x.n,words)&&!used.has(x.id)&&!(oth&&SPKP&&SPKP.ids.includes(x.id))),cm=c.match(/(?<![\d,])(\d{1,2}) ?chargen?\b/);cand=O.slice().sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.id<b.id?-1:1);
+      if(!O.length)warn.push(oth?"Keine andere offene Charge dieser Sorte.":"Keine offene Charge von "+words.join(", ")+".");
+      else if(need&&!oth){if(O.length===need){pick=O.slice();warn.push("Offen "+(O.length===1?"ist nur ":"sind nur ")+O.map(zNo).join(" + ")+", also "+(O.length===1?"diese.":"diese.")) }else{need=need;warn.push("Offen sind "+O.length+". Welche "+(need===1?"war es":"waren es")+"? Antippen.")}}
+      else if(oth){const one=!/\b(anderen|restlichen|übrigen|rest|alle)\b/.test(c);const kp=SPKP?SPKP.ids.map(i=>i.replace(/^PR-/,"")).join(" + "):"";
+        if(O.length===1){pick=O.slice();warn.push("Offen "+(kp?"sind "+kp+" + "+zNo(O[0])+". "+kp+(SPKP.ids.length>1?" liegen":" liegt")+" noch da, also "+zNo(O[0])+".":"ist nur noch "+zNo(O[0])+"."))}
+        else if(one){need=1;warn.push("Es sind "+O.length+" andere offen. Welche war es? Antippen.")}
+        else{pick=O.slice();warn.push("Alle "+O.length+" anderen offenen"+(kp?", "+kp+" bleibt offen":"")+".")}}
       else if(cm){pick=O.slice().sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0).slice(0,+cm[1]);warn.push("Keine Nummer gesagt: die "+(pick.length===1?"älteste offene Charge":pick.length+" ältesten offenen Chargen")+(pick.length<+cm[1]?" (mehr sind nicht offen)":"")+".")}
       else{const d=O.map(x=>x.d).sort().pop();pick=O.filter(x=>x.d===d);warn.push("Keine Nummer gesagt: "+(pick.length===1?"die offene Charge":"alle "+pick.length+" offenen Chargen")+" vom "+dFmt(d)+" Sonst „2 Chargen“ dazusagen.")}}
-    const by={};pick.forEach(x=>{const k=x.n||"?";(by[k]=by[k]||[]).push(x)});
-    if(!pick.length){items.push({k:null,src,warn,on:false,ids:[]});return}
-    Object.entries(by).forEach(([n,X],gi)=>{const ph=X.filter(x=>x.ph).length,rn=X.filter(x=>!x.ph).map(x=>x.id.replace(/^PR-/,""));const it={src,nos:rn.join(" + ")+(ph?(rn.length?" + ":"")+ph+(ph===1?" Charge":" Chargen")+" ohne Nr.":""),ids:X.map(x=>x.id),n:n==="?"?null:n,kg:Math.round(X.reduce((a,x)=>a+x.e,0)*1000)/1000,warn:gi?[]:warn.slice(),on:!X.some(x=>x.bad)};
+    const by={};pick.forEach(x=>{const k=x.n||"?";(by[k]=by[k]||[]).push(x)});if(!pick.length&&cand&&cand.length&&need)by[cand[0].n]=[];
+    if(!pick.length&&!Object.keys(by).length){items.push({k:null,src,warn,on:false,ids:[]});return}
+    Object.entries(by).forEach(([n,X],gi)=>{const ph=X.filter(x=>x.ph).length,rn=X.filter(x=>!x.ph).map(x=>x.id.replace(/^PR-/,""));const it={src,nos:rn.join(" + ")+(ph?(rn.length?" + ":"")+ph+(ph===1?" Charge":" Chargen")+" ohne Nr.":""),ids:X.map(x=>x.id),n:n==="?"?null:n,kg:Math.round(X.reduce((a,x)=>a+x.e,0)*1000)/1000,warn:gi?[]:warn.slice(),on:X.length>0&&!X.some(x=>x.bad)&&(!need||X.length===need),need,cand:cand&&cand.filter(x=>x.n===n&&!x.ph).length>1||(need&&cand)?cand.filter(x=>x.n===n).map(x=>({id:x.id,no:zNo(x),d:x.d})):null};
       X.forEach(x=>used.add(x.id));
       if(!it.n){it.k=null;it.warn.push("Sorte unbekannt. Cropster-Namen im Sortiment zuordnen.");it.on=false;items.push(it);return}
       if(act==="pack"){it.k=sz.c250&&sz.c1k?"mix":sz.c1k?"t1":"t2";it.s1c=sz.s1c;it.s2c=sz.s2c;it.half=sz.half;if(!sz.c250&&!sz.c1k)it.warn.push("Größe nicht gesagt: 250 g angenommen.");spPackCalc(it)}
-      else if(act==="eig"){const si=siloFor(n);if(si&&si.id==="panea"){it.k="ton";const m=c.match(/(\d{1,2}) ?tonne/);it.nt=m?Math.max(1,+m[1]):Math.max(1,Math.round(X.length/2))}
+      else if(act==="eig"){const si=siloFor(n);if(si&&si.id==="panea"){it.k="ton";const m=c.match(/(?<![\d,])(\d{1,2}) ?tonne/);it.nt=m?Math.max(1,+m[1]):Math.max(1,Math.round(X.length/2))}
         else if(si)it.k="kiste";else{it.k=null;it.on=false;it.warn.push("Eigenbedarf geht nur bei Panea (Tonne), Igarapé und Mogiana (Kiste). Mühle 2?")}}
       else if(act==="fr"){if(/first\s*roast/i.test(n)){it.k=null;it.on=false;it.warn.push("Ist schon First Roast.")}else{it.k="fr";it.to=spFRName()}}
       else if(act==="m2"){it.k="m2";if(!m2Silo()){it.on=false;it.warn.push("Mühle 2 ist im Lager nicht angelegt.")}}
       else it.k="lose";
       items.push(it)})});
+  const td=today();items.forEach(it=>{if(!it.d||it.d===td){it.d=null;return}
+    if(it.d>td){it.warn.push("Das Datum liegt in der Zukunft.");it.on=false;return}
+    const rd=(it.ids||[]).map(id=>(L.find(y=>y.id===id)||{}).d).filter(Boolean).sort()[0];
+    if(rd&&it.d<rd){it.warn.push("Das Datum liegt vor dem Rösttag ("+dFmt(rd)+").");it.on=false}});
   return{items,miss}}
-const SPLAB={t2:"250 g abgepackt",t1:"1 kg abgepackt",mix:"abgepackt, 1 kg + 250 g",ton:"Eigenbedarf · Tonne",kiste:"Eigenbedarf · Kiste",m2:"Mühle 2 vormerken",lose:"lose ins Regal",korr:"Bestand korrigieren",fr:"wird First Roast"};
-function spRow(it,i){const nos=it.nos||"";let b="";
-  if(it.k==="korr"&&it.n)b=`bisher ${kgT(it.w0)} kg${it.v!=null?` → jetzt <b>${kgT(it.v)} kg</b> geröstet`:""}`;
-  else if(["t2","t1","mix"].includes(it.k))b=`${nos} · ${kgT(it.kg)} kg → <b>${[it.s1?it.s1+" × 1 kg":"",it.s2?it.s2+" × 250 g":""].filter(Boolean).join(" + ")||"keine Tüte"}</b>${it.rest>.004?` · Rest ${kgT(it.rest)} kg lose`:""}`;
-  else if(it.k==="fr")b=`${nos} · ${kgT(it.kg)} kg → <b>${esc(it.to)}</b>`;
-  else if(it.k==="ton")b=`${nos} · ${kgT(it.kg)} kg → <b>${it.nt} ${it.nt===1?"Tonne":"Tonnen"}</b>`;
-  else if(it.k==="korr")b="";
-  else if(it.k)b=`${nos} · <b>${kgT(it.kg)} kg</b>`;
-  else b=nos?esc(nos):"";
-  const sz=["t2","t1","mix"].includes(it.k)?`<span class="spz">${[["t2","250 g"],["t1","1 kg"],["mix","beides"]].map(([k,l])=>`<button type="button" data-spz="${i}:${k}" aria-pressed="${it.k===k}">${l}</button>`).join("")}</span>`:"";
-  const can=spCan(it);
-  return `<div class="spr${it.on&&can?"":" off"}"><button type="button" class="spc" data-spon="${i}" aria-pressed="${it.on&&can}"${can?"":" disabled"} aria-label="Diese Buchung ${it.on?"weglassen":"mitnehmen"}">${it.on&&can?"✓":""}</button>
-    <span class="t"><b>${esc(it.n?zShort(it.n):"?")} · ${esc(it.k?SPLAB[it.k]:"nicht buchbar")}</b><small>${b}</small>${sz}${it.warn.map(w=>`<small class="w">${esc(w)}</small>`).join("")}<small class="src">„${esc(it.src)}“</small></span></div>`}
+const SPLAB={keep:"bleibt offen",t2:"250 g abgepackt",t1:"1 kg abgepackt",mix:"abgepackt, 1 kg + 250 g",ton:"Eigenbedarf · Tonne",kiste:"Eigenbedarf · Kiste",m2:"Mühle 2 vormerken",lose:"lose ins Regal",korr:"Bestand korrigieren",fr:"wird First Roast"};
+const SPHD={t2:"abgepackt",t1:"abgepackt",mix:"abgepackt",ton:"Eigenbedarf",kiste:"Eigenbedarf",m2:"Mühle 2",lose:"lose ins Regal",korr:"Bestand korrigieren",fr:"wird First Roast",keep:"bleibt offen"};
+function spRow(it,i){const nos=it.nos||"",can=spCan(it),on=it.on&&can,tu=[it.s1?it.s1+" × 1 kg":"",it.s2?it.s2+" × 250 g":""].filter(Boolean).join(" + ");
+  let big="",meta=[];const ch=nos?(/\+|Chargen/.test(nos)?"Chargen ":"Charge ")+nos:"";
+  if(it.k==="korr"){big=it.v!=null?kgT(it.v)+" kg":"?";if(it.n)meta.push("bisher "+kgT(it.w0)+" kg geröstet")}
+  else if(["t2","t1","mix"].includes(it.k)){big=it.ids.length?(tu||"keine Tüte"):"–";if(ch)meta.push(ch);if(it.ids.length)meta.push(kgT(it.kg)+" kg geröstet");if(it.rest>.004)meta.push("Rest "+kgT(it.rest)+" kg lose")}
+  else if(it.k==="ton"){big=it.ids.length?it.nt+(it.nt===1?" Tonne":" Tonnen"):"–";if(ch)meta.push(ch);if(it.ids.length)meta.push(kgT(it.kg)+" kg")}
+  else if(it.k==="fr"){big=it.ids.length?"→ "+esc(it.to):"–";if(ch)meta.push(ch);if(it.ids.length)meta.push(kgT(it.kg)+" kg")}
+  else if(it.k==="kiste"){big=it.ids.length?"1 Kiste":"–";if(ch)meta.push(ch);if(it.ids.length)meta.push(kgT(it.kg)+" kg")}
+  else if(it.k){big=it.ids.length||it.k==="keep"?kgT(it.kg)+" kg":"–";if(ch)meta.push(ch)}
+  else if(ch)meta.push(ch);
+  const info=w=>/^(Keine Nummer gesagt|Offen |Alle \d+ anderen|Die andere|Es sind \d+ andere)/.test(w);
+  const sz=["t2","t1","mix"].includes(it.k)?`<div class="spz">${[["t2","250 g"],["t1","1 kg"],["mix","beides"]].map(([k,l])=>`<button type="button" data-spz="${i}:${k}" aria-pressed="${it.k===k}">${l}</button>`).join("")}</div>`:"";
+  const ask=it.cand?`<div class="spask"><span>${it.need&&it.ids.length!==it.need?(it.need===1?"Welche Charge? Antippen":"Welche "+it.need+" Chargen? Antippen"):"Chargen"}</span><div class="spz spch">${it.cand.map(x=>`<button type="button" data-spch="${i}:${x.id}" aria-pressed="${it.ids.includes(x.id)}">${esc(x.no)}<i>${esc(day(x.d).toLocaleDateString("de-DE",{day:"numeric",month:"numeric"}))}</i></button>`).join("")}</div></div>`:"";
+  const W=it.warn.filter(w=>!(it.cand&&/Antippen\.$/.test(w)));
+  return `<div class="spr${on?"":" off"}${it.k==="keep"?" keep":""}">
+    <div class="sph"><span class="spn">${esc(it.n?zShort(it.n):"?")}</span><span class="spa">${esc(it.k?SPHD[it.k]:"nicht buchbar")}</span>${it.k==="keep"?"":`<button type="button" class="spc" data-spon="${i}" aria-pressed="${on}"${can?"":" disabled"} aria-label="Diese Buchung ${it.on?"weglassen":"mitnehmen"}">${on?"✓":""}</button>`}</div>
+    ${big?`<div class="spbig">${big}</div>`:""}${meta.length?`<div class="spmeta">${meta.map(esc).join(" · ")}</div>`:""}
+    ${it.d?`<div class="spd">Datum: ${esc(spDFmt(it.d))}</div>`:""}${ask}${sz}
+    ${W.length?`<div class="spnote">${W.map(w=>`<p class="${info(w)?"i":"w"}">${esc(w)}</p>`).join("")}</div>`:""}
+    <details class="spsrc"><summary>Gesagt</summary><p>„${esc(it.src)}“</p></details></div>`}
 function renderSp(){const o=$("spOut");if(!o)return;
   if(SP.undo){o.innerHTML=`<p class="ok-line">✓ ${SP.undo.msg}</p><div class="zl">${SP.undo.lines.map(l=>`<div class="zr"><span class="t"><small>${esc(l)}</small></span></div>`).join("")}</div>
     <div class="btns"><button type="button" data-spundo="1">Alles rückgängig</button><button type="button" class="primary" data-spnew="1">Neu einsprechen</button></div>`;return}
@@ -2331,11 +2450,11 @@ function renderSp(){const o=$("spOut");if(!o)return;
    <div class="spl">${it.map(spRow).join("")}</div>
    ${SP.miss.length?`<p class="hint">Nicht verstanden: ${SP.miss.map(m=>`„${esc(m)}“`).join(" · ")}</p>`:""}
    <button type="button" class="primary" data-spgo="1"${n?"":" disabled"}>${n?`Stimmt · ${n} ${n===1?"Buchung":"Buchungen"} buchen`:"Nichts zum Buchen"}</button>`}
-const spCan=it=>!!it.k&&!(it.k==="korr"&&(!it.n||it.v==null))&&(it.k!=="m2"||!!m2Silo())&&(it.k==="korr"||it.ids.length>0);
-function spRun(){const t=$("spT").value;try{sessionStorage.setItem(SPK,t)}catch(e){}SP.undo=null;const r=spParse(t);SP.items=r.items;SP.miss=r.miss;renderSp()}
+const spCan=it=>!!it.k&&it.k!=="keep"&&!(it.k==="korr"&&(!it.n||it.v==null))&&(it.k!=="m2"||!!m2Silo())&&(it.k==="korr"||it.ids.length>0);
+function spRun(){const t=$("spT").value;renderMark();try{sessionStorage.setItem(SPK,t)}catch(e){}SP.undo=null;const r=spParse(t);SP.items=r.items;SP.miss=r.miss;renderSp()}
 // Buchen: der Reihe nach über die bisherigen Wege
-function spBook(){const done=[],lines=[];
-  SP.items.filter(x=>x.on&&spCan(x)).forEach(it=>{
+function spBook(){const done=[],lines=[];const _dp=done.push.bind(done);done.push=x=>{if(SPBI)spRedate(x,SPBI.d);return _dp(x)};
+  SP.items.filter(x=>x.on&&spCan(x)).forEach(it=>{SPBI=it;
     if(it.k==="korr"){const r=rowsW().find(x=>x.n===it.n);if(!r)return;const v=it.v;if(Math.abs(v-r.w)<.005){lines.push(zShort(r.n)+": schon "+kgT(v)+" kg, nichts geändert.");return}
       const w0=A.wait[r.n],prev=w0?{roh:w0.roh,d:w0.d}:null,roh=Math.round(v/(1-r.loss/100)*1000)/1000;if(v<.005)delete A.wait[r.n];else A.wait[r.n]={roh,d:(w0&&w0.d)||today()};
       const id=uid();A.log.unshift({id,n:Date.now(),d:today(),t:"korr",n:r.n,prev,roh:Math.round((roh-(prev?prev.roh:0))*1000)/1000,kg:v,txt:r.n+": Bestand korrigiert",sub:`vorher ${kgT(r.w)} kg · jetzt ${kgT(v)} kg geröstet`});
@@ -2344,7 +2463,7 @@ function spBook(){const done=[],lines=[];
     const L=cgList();if(it.ids.some(id=>{const x=L.find(y=>y.id===id);return!x||x.st}))return;
     SEL=new Set(it.ids);CGA={k:it.k,s1:it.s1|0,s2:it.s2|0,nt:it.nt||1};let m="";try{m=cgBook(L)}finally{SEL.clear();CGA=null}
     const st=CG.b[it.ids[0]];done.push({log:st&&st.log||null,ids:it.ids.slice()});lines.push(zShort(it.n)+": "+m)});
-  SP.undo={done,lines,msg:done.length===1?"1 Buchung gemacht.":done.length+" Buchungen gemacht."};SP.items=[];SP.miss=[];$("spT").value="";try{sessionStorage.removeItem(SPK)}catch(e){}
+  SPBI=null;SP.undo={done,lines,msg:done.length===1?"1 Buchung gemacht.":done.length+" Buchungen gemacht."};SP.items=[];SP.miss=[];$("spT").value="";try{sessionStorage.removeItem(SPK)}catch(e){}
   render();renderW();renderSp();scrollTo(0,0)}
 function spUndo(){if(!SP.undo)return;SP.undo.done.slice().reverse().forEach(d=>{if(d.log)undoLog(d.log);d.ids.forEach(id=>delete CG.b[id])});cgSave();SP.undo=null;render();renderW();renderSp();spSay("Alles zurückgenommen.")}
 // laden-v82: Chargen zu First Roast. Die Charge zählt ab jetzt überall (Lager, Zahlen, Röstwoche) als First Roast (cropster.v1 ov),
@@ -2380,18 +2499,20 @@ function spMic(){const b=$("spMic"),T=$("spT");
 function spNoMic(why){SP.nomic=true;const b=$("spMic"),T=$("spT");if(b){b.classList.remove("on");b.classList.add("off");b.querySelector("span").textContent="geht hier nicht"}
   spSay((why?why+" ":"")+"Das eingebaute Mikrofon geht hier nicht. Diktier stattdessen: ins Feld tippen, dann auf der Tastatur unten rechts auf das Mikrofon 🎤.");if(T)T.focus()}
 const spSay=t=>{const p=$("spHint");if(p)p.textContent=t};
-let spT0=null;const spLive=()=>{clearTimeout(spT0);spT0=setTimeout(spRun,450)};
+let spT0=null,SPMH=null;const spLive=()=>{renderMark();const o=$("spOut");if(o&&o.offsetHeight){o.style.minHeight=o.offsetHeight+"px";clearTimeout(SPMH);SPMH=setTimeout(()=>{o.style.minHeight=""},2500)}clearTimeout(spT0);spT0=setTimeout(spRun,250)};
 (function(){const w=$("pgW"),c=document.createElement("div");c.className="card";c.id="spN";
-  c.innerHTML=`<p class="hint" style="margin:0">Sag einfach, was mit den Chargen passiert ist, so viel du willst. Zum Beispiel:<br><i>„Huila 5014 und 5015 abgepackt, 250 Gramm. Panea 5020 und 5021 in die Tonne. Mogiana ist falsch, richtig sind 6,4 Kilo.“</i></p>
+  c.innerHTML=`<p class="hint" style="margin:0">Erzähl einfach, was mit den Chargen passiert ist, auch mit Datum. Die App nimmt sich die wichtigen Angaben selbst raus. Zum Beispiel:<br><i>„Gestern Huila 5014 und 5015 abgepackt, 250 Gramm. Heute Panea 5020, nee, 5021 und 22 in die Tonne.“</i></p>
    <button type="button" class="spmic" id="spMic"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg><span>Sprechen</span></button>
    <p class="hint" id="spHint" role="status" style="margin:-4px 0 0;text-align:center">Oder ins Feld tippen und das Mikrofon der Tastatur nutzen.</p>
    <textarea id="spT" rows="4" placeholder="Was ist passiert?" autocomplete="off" autocapitalize="sentences"></textarea>
+   <div id="spHL" class="sphl" hidden></div>
    <div id="spOut" class="spo"></div>`;
   const ch=$("chN");(ch||$("wmsg")).after(c);try{const v=sessionStorage.getItem(SPK);if(v){$("spT").value=v}}catch(e){}
   c.addEventListener("input",e=>{if(e.target.id==="spT")spLive()});
   c.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
     if(b.id==="spMic"){spMic();return}
     if(d.spon!=null){const it=SP.items[+d.spon];if(it){it.on=!it.on;renderSp()}return}
+    if(d.spch){const[i,id]=d.spch.split(":"),it=SP.items[+i];if(it){spPickToggle(it,id);renderSp()}return}
     if(d.spz){const[i,k]=d.spz.split(":"),it=SP.items[+i];if(it){it.k=k;if(k==="t1")it.s2c=null;if(k==="t2")it.s1c=null;it.warn=it.warn.filter(w=>!/^Größe nicht gesagt/.test(w));spPackCalc(it);renderSp()}return}
     if(d.spgo){spBook();return}
     if(d.spundo){spUndo();return}
