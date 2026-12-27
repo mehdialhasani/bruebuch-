@@ -274,9 +274,9 @@ details summary{cursor:pointer;font-weight:600;font-size:15px;min-height:28px}
 .rwarn b{color:var(--warn)}
 .rok{font-size:14px;color:var(--good);font-weight:600;margin:8px 0 0}
 /* laden-v52: Chargen einzeln */
-#chC{--c-o:#E2CDB9;--c-t2:#5B7A3E;--c-t1:#3F6E58;--c-mix:#7C8F3A;--c-ton:#8A5A3B;--c-kiste:#4F6F88;--c-lose:#C98A12}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #chC{--c-o:#5A4232;--c-t2:#A9C88A;--c-t1:#86C3A6;--c-mix:#C9D27E;--c-ton:#D3A27C;--c-kiste:#8FB0CF;--c-lose:#E5B35A}}
-:root[data-theme="dark"] #chC{--c-o:#5A4232;--c-t2:#A9C88A;--c-t1:#86C3A6;--c-mix:#C9D27E;--c-ton:#D3A27C;--c-kiste:#8FB0CF;--c-lose:#E5B35A}
+:is(#chC,#chN){--c-o:#E2CDB9;--c-t2:#5B7A3E;--c-t1:#3F6E58;--c-mix:#7C8F3A;--c-ton:#8A5A3B;--c-kiste:#4F6F88;--c-lose:#C98A12}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) :is(#chC,#chN){--c-o:#5A4232;--c-t2:#A9C88A;--c-t1:#86C3A6;--c-mix:#C9D27E;--c-ton:#D3A27C;--c-kiste:#8FB0CF;--c-lose:#E5B35A}}
+:root[data-theme="dark"] :is(#chC,#chN){--c-o:#5A4232;--c-t2:#A9C88A;--c-t1:#86C3A6;--c-mix:#C9D27E;--c-ton:#D3A27C;--c-kiste:#8FB0CF;--c-lose:#E5B35A}
 .cgbar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--grid);margin:2px 0 6px}
 .cgbar i{display:block;height:100%}
 .cgleg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--ink2);margin:0 0 4px}
@@ -598,6 +598,8 @@ body[data-area=ch] #chC,body[data-area=eig] #ebC,body[data-area=m2] #ebC{display
 .cgso{justify-content:flex-start}.cgso .t{display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;min-width:0}.cgso small{font-size:12px;color:var(--muted)}.cgso b{font-size:15px}.cgso>span:not(.t){margin-left:auto;flex:none;color:var(--muted);font-size:13px;text-align:right}.cgso i{font-style:normal;font-size:18px;color:var(--muted);transition:transform .2s}.cgso[aria-expanded="true"] i{transform:rotate(90deg)}
 .cgso+.zg{margin:8px 0 6px}
 .zg .ch2.on{outline:2px solid var(--accent);outline-offset:1px}
+.zg .ch2.nu{outline:2px solid var(--cc,var(--accent));outline-offset:1px}
+.zmsg{margin:2px 0 8px;font-size:13px;color:var(--ink2)}
 .zp{grid-column:1/-1;background:var(--bg);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px;margin:2px 0 6px}
 .zp .hd{display:flex;justify-content:space-between;gap:8px;align-items:baseline;font-size:14px}.zp .hd b{font-size:15px}
 .zp .cgbtns{grid-template-columns:repeat(2,minmax(0,1fr))}.zp .cgbtns small{font-weight:500;color:var(--muted)}
@@ -1446,13 +1448,17 @@ function kurz(){try{const L=S().list.map(s=>({s,c:calc(s.id)})),st=L.reduce((a,x
 const _r=render;render=function(){_r();kurz();lagerBrain();renderLN()};
 /* ---------- laden-v72: Lager-Bereiche im Look der Simulation. Chargen: antippen, Auswahl direkt darunter. Eigenbedarf: nur Liste + Summe.
    Mühle 2: drin, Reihenfolge, verbraucht. Gebucht wird ausschließlich über cgBook() und die bisherigen Wege (gleiche Daten wie vorher). ---------- */
-let ZS={sel:null,step:null,all:false,s1:0,s2:0};
+let ZS={sel:null,step:null,all:false,s1:0,s2:0,done:new Set(),msg:null};
+/* laden-v88: beim Buchen bleibt die Sorte an ihrer Stelle (eigene Scroll-Korrektur, Safari kennt kein Scroll-Anchoring), gebuchte Chargen bleiben bis zum Verlassen sichtbar, Seite wird nicht kürzer */
+const zSk=x=>x?zWk(x.d).k+"|"+zShort(x.n||x.cn||"?"):null;
+function zStill(sk,fn){const c=$("chN"),q=sk?`#chN .cgso[data-zso="${CSS.escape(sk)}"]`:null,e0=q&&document.querySelector(q),t0=e0?e0.getBoundingClientRect().top:null,h=c?c.offsetHeight:0;
+  ZS.keepH=h;try{fn()}finally{ZS.keepH=0}const e1=q&&document.querySelector(q);if(e0&&e1&&t0!=null){const d=e1.getBoundingClientRect().top-t0;if(Math.abs(d)>.5)scrollBy(0,d)}}
 const zShort=n=>String(n||"").replace(/\s*\(.*$/,"");
 const zNo=x=>x.ph?"Nr. folgt":x.id.replace(/^PR-/,"");
 const zPan=x=>{const s=x&&x.n?siloFor(x.n):null;return !!(s&&s.id==="panea")};
-function zBook(ids,k,ex){const L=cgList();SEL=new Set(ids);CGA=Object.assign({k},ex||{});let m="";try{m=cgBook(L)}finally{SEL.clear();CGA=null}ZS.sel=null;ZS.step=null;say2(m);renderW()}
+function zBook(ids,k,ex){const L=cgList();SEL=new Set(ids);CGA=Object.assign({k},ex||{});let m="";try{m=cgBook(L)}finally{SEL.clear();CGA=null}ids.forEach(i=>ZS.done.add(i));const x0=L.find(y=>y.id===ids[0]);ZS.msg=x0?{sk:zSk(x0),t:m,id:ids[0]}:null;ZS.sel=null;ZS.step=null;say2(m);renderW()}
 function zUndo(id){const L=cgList(),x=L.find(y=>y.id===id);if(!x||!x.st)return;if(x.st.log)undoLog(x.st.log);
-  L.filter(y=>y.st&&(y.id===x.id||(x.st.log&&y.st.log===x.st.log))).forEach(y=>delete CG.b[y.id]);cgSave();ZS.sel=null;ZS.step=null;say2("Zurückgenommen, die Charge ist wieder offen.");renderW()}
+  L.filter(y=>y.st&&(y.id===x.id||(x.st.log&&y.st.log===x.st.log))).forEach(y=>delete CG.b[y.id]);cgSave();ZS.msg={sk:zSk(x),t:"Zurückgenommen, "+zNo(x)+" ist wieder offen.",id:x.id};ZS.sel=null;ZS.step=null;say2("Zurückgenommen, die Charge ist wieder offen.");renderW()}
 function zPanel(x,L){const st=x.st?CGS[x.st.s]:null,si=x.n?siloFor(x.n):null,pan=si&&si.id==="panea",ki=si&&!pan;
   const hd=`<div class="hd"><b>${esc(zNo(x))} · ${esc(zShort(x.n||x.cn))}</b><span>${kgT(x.e)} kg · ${esc(dFmt(x.d))}</span></div>`;
   if(x.st){const l=A.log.find(y=>y.id===x.st.log),mates=l?L.filter(y=>y.st&&y.st.log===l.id&&y!==x):[];
@@ -1476,14 +1482,15 @@ const zTag=d=>{const t=new Date(d+"T12:00:00");return["So","Mo","Di","Mi","Do","
 function zSpan(D){const ds=[...new Set(D.map(x=>x.d))].sort(),f=d=>{const t=new Date(d+"T12:00:00");return t.getDate()+"."+(t.getMonth()+1)+"."};return ds.length>1?f(ds[0])+"–"+f(ds[ds.length-1]):f(ds[0])}
 function renderChN(){const c=$("chN");if(!c)return;let L=[];try{L=cgList()}catch(e){}
   if(!L.length){c.innerHTML=`<p class="hint">Noch keine Chargen. Sie kommen aus Cropster, sobald ein Rösttag bestätigt ist.</p>`;return}
-  const open=L.filter(x=>!x.st),vis=ZS.all?L:L.filter(x=>!x.st||x.id===ZS.sel);
+  c.style.minHeight=ZS.keepH?ZS.keepH+"px":"";const open=L.filter(x=>!x.st),vis=ZS.all?L:L.filter(x=>!x.st||x.id===ZS.sel||ZS.done.has(x.id));
   const cols=Math.max(1,Math.floor(((c.clientWidth||360)-32+6)/(92+6)));
   const wks=[...new Set(vis.map(x=>zWk(x.d).k))].sort().reverse();
   if(!ZS.wo)ZS.wo=new Set(wks.slice(0,1));ZS.so=ZS.so||new Set();
   const tile=x=>{const s=x.st?CGS[x.st.s]:null;
-    return `<button type="button" class="ch2${s?"":" o"}${x.id===ZS.sel?" on":""}"${s?` data-s="${x.st.s}" style="--cc:var(${s[1]});opacity:${x.id===ZS.sel?1:.55}"`:""} data-zc="${esc(x.id)}" aria-expanded="${x.id===ZS.sel}"><span class="no">${esc(zNo(x))}</span><b>${esc(zTag(x.d))}</b><span class="kg">${kgT(x.e)} kg</span><span class="cgt">${s?s[0]:x.n?"offen":"? Sorte"}</span></button>`};
+    return `<button type="button" class="ch2${s?"":" o"}${x.id===ZS.sel?" on":""}${ZS.msg&&ZS.msg.id===x.id?" nu":""}"${s?` data-s="${x.st.s}" style="--cc:var(${s[1]});opacity:${x.id===ZS.sel?1:.7}"`:""} data-zc="${esc(x.id)}" aria-expanded="${x.id===ZS.sel}"><span class="no">${esc(zNo(x))}</span><b>${esc(zTag(x.d))}</b><span class="kg">${kgT(x.e)} kg</span><span class="cgt">${s?s[0]:x.n?"offen":"? Sorte"}</span></button>`};
   const grid=D=>{const si=D.findIndex(x=>x.id===ZS.sel),end=si<0?-1:Math.min(D.length-1,Math.floor(si/cols)*cols+cols-1);
-    return `<div class="zg">${D.map((x,i)=>tile(x)+(i===end?zPanel(D[si],L):"")).join("")}</div>`};
+    const mk=ZS.msg&&D.some(x=>zSk(x)===ZS.msg.sk)?`<p class="zmsg" role="status">✓ ${esc(ZS.msg.t)}</p>`:"";
+    return `<div class="zg">${D.map((x,i)=>tile(x)+(i===end?zPanel(D[si],L):"")).join("")}</div>${mk}`};
   c.innerHTML=`<div class="hrow"><h2>Was ist mit der Charge passiert?</h2><span class="hint">${open.length} offen</span></div>
    <p class="hint" style="margin-top:-6px">Nach Wochen geordnet. Woche antippen, dann Sorte antippen. Dann Charge antippen und direkt wählen.</p>
    <div class="chips"><button type="button" data-zall="0" aria-pressed="${!ZS.all}">Offen</button><button type="button" data-zall="1" aria-pressed="${ZS.all}">Alle</button></div>
@@ -1492,7 +1499,7 @@ function renderChN(){const c=$("chN");if(!c)return;let L=[];try{L=cgList()}catch
      const so=[...by.entries()].sort((a,b)=>b[1].length-a[1].length||a[0].localeCompare(b[0],"de"));
      return `<button type="button" class="cgwk" data-zwk="${k}" aria-expanded="${op}"><span><b>KW ${kw}</b><small>${[...new Set(all.map(x=>x.d))].sort().map(zTag).join(" · ")}</small></span><span class="n">${all.length} ${all.length===1?"Charge":"Chargen"}${o?` · <em>${o} offen</em>`:" · alle erledigt"}</span><i aria-hidden="true">›</i></button>
        ${op?`<div class="cgwb">${so.map(([n,D])=>{const sk=k+"|"+n,so2=ZS.so.has(sk)||D.some(x=>x.id===ZS.sel),oo=D.filter(x=>!x.st).length;D.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.id<b.id?-1:1);
-         return `<button type="button" class="cgso" data-zso="${esc(sk)}" aria-expanded="${so2}"><span class="t"><b>${esc(n)}</b><small>${[...new Set(D.map(x=>x.d))].map(zTag).join(" · ")}</small></span><span>${D.length} ${D.length===1?"Charge":"Chargen"} · ${kgT(D.reduce((a,x)=>a+x.e,0))} kg${ZS.all&&oo<D.length?` · ${oo} offen`:""}</span><i aria-hidden="true">›</i></button>${so2?grid(D):""}`}).join("")}</div>`:""}`}).join(""):`<p class="ok-line">✓ Alle Chargen sind verteilt.</p>`}`}
+         return `<button type="button" class="cgso" data-zso="${esc(sk)}" aria-expanded="${so2}"><span class="t"><b>${esc(n)}</b><small>${[...new Set(D.map(x=>x.d))].map(zTag).join(" · ")}</small></span><span>${D.length} ${D.length===1?"Charge":"Chargen"} · ${kgT(D.reduce((a,x)=>a+x.e,0))} kg${oo<D.length?` · ${oo} offen`:""}</span><i aria-hidden="true">›</i></button>${so2?grid(D):""}`}).join("")}</div>`:""}`}).join(""):`<p class="ok-line">✓ Alle Chargen sind verteilt.</p>`}`}
 function zGroups(){let L=[];try{L=cgList()}catch(e){}const G={};L.forEach(x=>{if(x.st&&(x.st.s==="ton"||x.st.s==="kiste")){const k=x.st.log||x.id;(G[k]=G[k]||{s:x.st.s,d:x.st.d,L:[]}).L.push(x)}});
   const out=Object.values(G).map(g=>Object.assign(g,{kg:g.L.reduce((a,x)=>a+x.e,0),n:zShort(g.L[0].n||g.L[0].cn),lab:g.L.map(x=>zNo(x)).join(" + "),rd:g.L[0].d}));
   /* Tonnen, die ohne Charge eingetragen wurden (vor den Chargen oder von Hand), stehen nur im Lager-Silo: auch zeigen */
@@ -1514,20 +1521,22 @@ function renderM2N(){const c=$("m2N");if(!c)return;const{Q,leer}=zM2(),cur=Q[0],
    ${next.length?`<div class="zl">${next.map((x,i)=>`<div class="zr">${ring(x.d)}<span class="t"><b>${i+1}. ${esc(zShort(x.n||x.cn))}</b><small>${esc(zNo(x))} · ${kgT(x.e)} kg · ${gas(x)}</small></span>${i?`<button type="button" class="zsb" data-zup="${esc(x.id)}">vor</button>`:""}<button type="button" class="zsb" data-zundo="${esc(x.id)}" aria-label="aus der Reihe nehmen">×</button></div>`).join("")}</div>`:""}
    ${leer.length?`<p class="hint">Zuletzt verbraucht: ${leer.map(x=>`${esc(zNo(x))} (${esc(dFmt(x.st.leer))}) <button type="button" class="link" data-zback="${esc(x.id)}">zurück</button>`).join(" · ")}</p>`:""}
    <p class="hint">Neue Chargen kommen über Chargen: antippen, „Mühle 2“. × macht die Charge wieder offen. Ausgegast nach ${GAS} Tagen.</p>`}
+document.addEventListener("click",e=>{if(e.target.closest("[data-lgo]")){ZS.done.clear();ZS.msg=null}},true);
 function renderLN(){try{renderChN()}catch(e){}try{renderEigN()}catch(e){}try{renderM2N()}catch(e){}}
 document.addEventListener("click",e=>{const b=e.target.closest("#chN button,#eigN button,#m2N button");if(!b)return;const d=b.dataset;let L;
-  if(d.zall!=null){ZS.all=d.zall==="1";renderChN();return}
+  if(b.closest("#chN"))ZS.msg=null;
+  if(d.zall!=null){ZS.all=d.zall==="1";ZS.done.clear();renderChN();return}
   if(d.zwk){ZS.wo=ZS.wo||new Set();ZS.wo.has(d.zwk)?ZS.wo.delete(d.zwk):ZS.wo.add(d.zwk);if(ZS.sel&&!ZS.wo.has(d.zwk))ZS.sel=null;renderChN();return}
   if(d.zso){ZS.so=ZS.so||new Set();ZS.so.has(d.zso)?ZS.so.delete(d.zso):ZS.so.add(d.zso);if(ZS.sel&&!ZS.so.has(d.zso))ZS.sel=null;renderChN();return}
   if(d.zc){ZS.sel=ZS.sel===d.zc?null:d.zc;ZS.step=null;renderChN();return}
-  if(d.zundo){zUndo(d.zundo);return}
+  if(d.zundo){const y=b.closest("#chN")?cgList().find(z=>z.id===d.zundo):null;zStill(zSk(y),()=>zUndo(d.zundo));return}
   const x=ZS.sel?(L=cgList()).find(y=>y.id===ZS.sel):null;
   if(d.zst!=null&&x){ZS.step=d.zst||null;if(ZS.step==="t2"){ZS.s1=0;ZS.s2=Math.floor(x.e/.25+1e-9)}else if(ZS.step==="t1"){ZS.s1=Math.floor(x.e+1e-9);ZS.s2=0}
     else if(ZS.step==="mix"){const v=cvSug({n:x.n,w:x.e,silo:null,loss:chLoss(x.n)});ZS.s1=v?v.s1:0;ZS.s2=v?v.s2:Math.floor(x.e/.25)}renderChN();return}
   if(d.zs&&x){ZS[d.zs]=Math.max(0,(ZS[d.zs]||0)+ +d.v);renderChN();return}
-  if(d.zok&&x){zBook([x.id],ZS.step,{s1:ZS.s1,s2:ZS.s2});return}
-  if(d.z2&&x){zBook(d.z2==="-"?[x.id]:[x.id,d.z2],"ton",{nt:1});return}
-  if(d.zk&&x){zBook([x.id],d.zk);return}
+  if(d.zok&&x){zStill(zSk(x),()=>zBook([x.id],ZS.step,{s1:ZS.s1,s2:ZS.s2}));return}
+  if(d.z2&&x){zStill(zSk(x),()=>zBook(d.z2==="-"?[x.id]:[x.id,d.z2],"ton",{nt:1}));return}
+  if(d.zk&&x){zStill(zSk(x),()=>zBook([x.id],d.zk));return}
   if(d.zm2used){const st=CG.b[d.zm2used];if(st){st.leer=today();cgSave();say("Mühle 2: verbraucht.");render()}return}
   if(d.zback){const st=CG.b[d.zback];if(st){delete st.leer;cgSave();render()}return}
   if(d.zup){const{Q}=zM2(),i=Q.findIndex(y=>y.id===d.zup);if(i>1){const a=CG.b[Q[i].id],c=CG.b[Q[i-1].id],t=a.o;a.o=c.o;c.o=t;if(a.o===c.o)a.o=c.o-1;cgSave();renderM2N()}return}
