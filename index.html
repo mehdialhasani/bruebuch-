@@ -150,6 +150,8 @@ h1{margin:4px 0 22px;font-size:32px;line-height:1.05;font-weight:700;letter-spac
 .bkask{margin:10px auto 0;max-width:420px;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:12px 14px;font-size:15px;text-align:center}
 .bkask p{margin:0 0 10px}.bkask .bk{margin:0}
 .bkask .bk button.main{background:var(--accent);color:var(--paper);border-color:var(--accent)}
+.foot .due{color:var(--accent);font-weight:600}
+.foot .bk.due button{background:var(--accent);color:var(--paper);border-radius:999px;padding:0 14px}
 .bkmsg{margin:6px 0 0;text-align:center;color:var(--accent);font-size:14px;min-height:1.2em}
 /* laden-v22: Titel liegt als durchscheinender Verlauf auf dem Bild, das Bild füllt die ganze Kachel */
 .tile{position:relative;isolation:isolate}
@@ -659,7 +661,7 @@ html.bw-in body{animation:bwIn .34s cubic-bezier(.2,.8,.3,1) both}
   </div>
 
   <p class="soonl" id="soonl"><b>Röstlabor</b> · Kurven, Tasse, Wissen · kommt bald</p>
-  <p class="foot">Alle Daten bleiben auf diesem Handy. <span class="bk"><button type="button" id="bkSave">Sichern</button>·<label>Laden<input type="file" id="bkIn" accept=".json,application/json"></label></span></p>
+  <p class="foot"><span id="bkWhen">Alle Daten bleiben auf diesem Handy.</span> <span class="bk"><button type="button" id="bkSave">Sichern</button>·<label>Laden<input type="file" id="bkIn" accept=".json,application/json"></label></span></p>
   <div class="bkask" id="bkAsk" hidden><p id="bkQ"></p><div class="bk"><button type="button" id="bkNo">Abbrechen</button><button type="button" class="main" id="bkYes">Laden</button></div></div>
   <p class="bkmsg" id="bkMsg" role="status"></p>
 </div>
@@ -764,11 +766,26 @@ html.bw-in body{animation:bwIn .34s cubic-bezier(.2,.8,.3,1) both}
     const name = "laden-sicherung-" + iso(new Date()) + ".json";
     const blob = new Blob([JSON.stringify({ app: "laden", v: 1, at: new Date().toISOString(), data })], { type: "application/json" });
     try { const file = new File([blob], name, { type: "application/json" });
-      if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: "Laden-Sicherung" }); say("Gesichert."); return; } }
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: "Laden-Sicherung" }); done(); say("Gesichert."); return; } }
     catch (e) { if (e && e.name === "AbortError") { say("Abgebrochen."); return; } }
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
-    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); say("Sicherung erstellt: " + name);
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); done(); say("Sicherung erstellt: " + name);
   };
+  // laden-v92: Erinnerung an die Sicherung. Der Zeitpunkt liegt unter "laden.gesichert" und gehört bewusst nicht in die Sicherung selbst.
+  const BK = "laden.gesichert", DUE = 7;
+  function when() {
+    let t = null; try { t = localStorage.getItem(BK); } catch (_) {}
+    const has = (() => { for (let i = 0; i < localStorage.length; i++) if (KEYS(localStorage.key(i))) return true; return false; })();
+    const w = $("bkWhen"), bk = w.parentNode.querySelector(".bk");
+    if (!has) { w.textContent = "Alle Daten bleiben auf diesem Handy."; w.className = ""; bk.classList.remove("due"); return; }
+    const d = t ? new Date(t) : null, days = d && !isNaN(d) ? Math.floor((new Date(iso(new Date())) - new Date(iso(d))) / 864e5) : null;
+    w.textContent = days === null ? "Noch nie gesichert." : days === 0 ? "Heute gesichert." : days === 1 ? "Gestern gesichert." : "Zuletzt gesichert vor " + days + " Tagen.";
+    const due = days === null || days >= DUE; w.className = due ? "due" : ""; bk.classList.toggle("due", due);
+  }
+  function done() { try { localStorage.setItem(BK, new Date().toISOString()); } catch (_) {} when(); }
+  try { when(); } catch (_) {}
+  // Das iPhone bitten, die Daten dieser App nicht von selbst zu löschen (wenn der Browser das kann)
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then(p => p || navigator.storage.persist()).catch(() => {}); } catch (_) {}
   let pending = null;
   $("bkIn").onchange = async e => {
     const f = e.target.files[0]; e.target.value = ""; if (!f) return;
